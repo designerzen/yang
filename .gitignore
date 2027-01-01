@@ -1,0 +1,7 @@
+node_modules
+dist
+# Source footage and model weights are never committed
+pipeline/work
+.venv
+__pycache__
+*.log

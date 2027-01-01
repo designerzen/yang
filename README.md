@@ -1,0 +1,39 @@
+# Yang 24
+
+The simplified Yang tai chi form of 24 movements as a 3D film you can walk around. Every movement is
+named, described and timed, and the motion is recovered from
+[this performance](https://youtu.be/YdFtOzwMwAY) by Gao Jiamin 高佳敏.
+
+## Run it
+
+```sh
+pnpm install
+pnpm dev      # develop
+pnpm test     # check the text, the timing and the motion file
+pnpm build    # static site in dist/, works from any folder
+```
+
+## Where things are
+
+| Path | What it holds |
+| --- | --- |
+| `src/content/form.ts` | All the words. Times are seconds of the original video, so each can be checked against it |
+| `src/timeline.ts` | Converts video time to form time (the video's title cards are cut out) |
+| `src/motion.ts` | Reads the motion file, poses the skeleton, finds footprints |
+| `src/figure.ts`, `src/stage.ts` | The figure and its cloth; the scene, cameras and overlays |
+| `src/film.ts` | Plays the source video beside the figure and follows its clock |
+| `public/data/` | Motion and figure, produced by the pipeline |
+| `pipeline/` | How that data was made. Not needed to run the site |
+| `docs/PLAN.md` | What was investigated, what was decided, and the known limits |
+
+## Rebuilding the motion
+
+Needs Python 3.13, ffmpeg and a copy of the video, which is not included and must not be committed.
+See `pipeline/README.md`.
+
+## Credits
+
+Performance: Gao Jiamin 高佳敏. Footage: taiji.de. English titles: Robert C. Martin. Chinese titles:
+K.S. Teow. Pose model: RTMW3D (Apache-2.0). Fonts: Alegreya Sans and Noto Serif SC (OFL).
+
+The motion is derived from a real person's performance. Ask for permission before commercial use.
