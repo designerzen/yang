@@ -9,9 +9,9 @@ interface Meta {
 /** Hand shapes as curl angles (radians) for each joint from knuckle to tip. Thumb last. */
 const OPEN = { f: [[0.16, 0.24, 0.16], [0.2, 0.28, 0.18], [0.24, 0.3, 0.2], [0.26, 0.3, 0.2]], t: [0.05, 0.15, 0.12], close: 0 };
 const FIST = { f: [[1.45, 1.75, 0.9], [1.5, 1.75, 0.9], [1.52, 1.75, 0.9], [1.55, 1.7, 0.9]], t: [0.75, 0.75, 0.7], close: 0.25 };
-const HOOK = { f: [[0.75, 0.55, 0.25], [0.85, 0.5, 0.2], [0.85, 0.5, 0.2], [0.8, 0.6, 0.25]], t: [0.55, 0.3, 0.2], close: 1 };
+const HOOK = { f: [[.879, .714, .349], [.875, .712, .345], [.962, .532, .226], [1.048, .244, .057]], t: [0, .33, .616], close: 1 };
 const FINGERS = ['ix', 'mi', 'rg', 'pk'];
-const CLOSE = [0.1, 0.03, -0.06, -0.16];
+const CLOSE = [.251, -.041, -.287, -.438];
 
 export interface Print { side: 'L' | 'R'; t0: number; t1: number; x: number; z: number; yaw: number }
 
@@ -89,7 +89,10 @@ export class Motion {
     let parent = this.bone['hand' + s];
     for (let k = 0; k < 3; k++) {
       const n = 'th' + k + s;
-      this.bone[n].multiplyMatrices(parent, this.fingerLocal[n]).multiply(m.makeRotationX(-mix(OPEN.t[k], HOOK.t[k], FIST.t[k])));
+      // Oppose the thumb across the palm about its base, keeping the base fixed.
+      const local = m.copy(this.fingerLocal[n]);
+      if (k === 0 && hook > 0) local.premultiply(r.makeRotationZ(-.945 * hook)).copyPosition(this.fingerLocal[n]);
+      this.bone[n].multiplyMatrices(parent, local).multiply(r.makeRotationX(-mix(OPEN.t[k], HOOK.t[k], FIST.t[k])));
       parent = this.bone[n];
     }
   }

@@ -1,3 +1,4 @@
+import { landscape, treeline } from './landscape';
 import {
   ACESFilmicToneMapping, BufferAttribute, BufferGeometry, CircleGeometry, Color, DirectionalLight, DynamicDrawUsage, Fog, Group, HemisphereLight, Line, LineBasicMaterial,
   Mesh, MeshBasicMaterial, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, RingGeometry, Scene, Shape, ShapeGeometry, Vector3, WebGLRenderer, CanvasTexture, SRGBColorSpace,
@@ -46,13 +47,13 @@ export class Stage {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
     this.scene.background = new Color(PINE);
-    this.scene.fog = new Fog(PINE, 12, 30);
+    this.scene.fog = new Fog(PINE, 9, 23);
 
     this.scene.add(new HemisphereLight('#d9ead8', '#3a4a2c', 1.55));
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
     Object.assign(this.sun.shadow.camera, { left: -2, right: 2, top: 2.4, bottom: -1.6, near: 1, far: 14 });
-    this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.03; this.sun.shadow.radius = 5;
+    this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.009; this.sun.shadow.radius = 3;
     const rim = new DirectionalLight('#a9d6c4', 1.5); rim.position.set(-4, 3.5, -5);
     this.scene.add(this.sun, this.sun.target, rim, this.world);
     this.world.add(this.ground(), figure, ...Object.values(this.groups));
@@ -93,26 +94,9 @@ export class Stage {
   /** A mown clearing: the line of travel, and the four directions. */
   private ground() {
     const g = new Group();
-    const c = document.createElement('canvas'); c.width = c.height = 1024;
-    const x = c.getContext('2d')!;
-    const grad = x.createRadialGradient(512, 512, 40, 512, 512, 512);
-    grad.addColorStop(0, '#87935a'); grad.addColorStop(0.35, '#66794a'); grad.addColorStop(0.72, '#31502f'); grad.addColorStop(1, PINE);
-    x.fillStyle = grad; x.fillRect(0, 0, 1024, 1024);
-    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < 26000; i++) {
-      const r = Math.sqrt(rnd()) * 500, a = rnd() * 6.283, px = 512 + Math.cos(a) * r, py = 512 + Math.sin(a) * r, f = 1 - r / 500;
-      x.strokeStyle = rnd() > 0.5 ? `rgba(226,214,150,${0.13 * f})` : `rgba(14,38,22,${0.18 * f})`;
-      x.beginPath(); x.moveTo(px, py); x.lineTo(px + (rnd() - 0.5) * 3, py - 2 - rnd() * 5); x.stroke();
-    }
-    const tex = new CanvasTexture(c); tex.colorSpace = SRGBColorSpace; tex.anisotropy = 8;
-    const far = new Mesh(new PlaneGeometry(120, 120), new MeshBasicMaterial({ color: PINE, toneMapped: false })); far.rotation.x = -Math.PI / 2; far.position.y = -0.012;
-    const lawn = new Mesh(new CircleGeometry(8, 96), new MeshStandardMaterial({ map: tex, roughness: 1, transparent: true }));
-    lawn.rotation.x = -Math.PI / 2; lawn.position.set(2.2, 0, 0.3); lawn.receiveShadow = true;
-    // fade the lit disc into the surrounding dark
-    lawn.material.onBeforeCompile = (s) => {
-      s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a *= 1.0 - smoothstep(0.26, 0.5, distance(vMapUv, vec2(0.5)));');
-    };
-    g.add(far, lawn);
+    const lawn = new Mesh(new PlaneGeometry(36, 36), new MeshStandardMaterial({ map: landscape(false), roughness: 1 }));
+    lawn.rotation.x = -Math.PI / 2; lawn.position.set(2.2, 0, -.4); lawn.receiveShadow = true;
+    g.add(lawn, treeline());
     for (const [label, px, pz] of [['南 S', 2.2, 3.1], ['北 N', 2.2, -2.6], ['东 E', 6.1, 0.3], ['西 W', -1.7, 0.3]] as const) {
       const k = document.createElement('canvas'); k.width = 256; k.height = 128; const y = k.getContext('2d')!;
       y.font = '500 64px "Noto Serif SC", "Alegreya Sans", serif'; y.fillStyle = MIST; y.textAlign = 'center'; y.textBaseline = 'middle'; y.fillText(label, 128, 64);
@@ -143,7 +127,7 @@ export class Stage {
 
   setView(v: View) {
     this.view = v;
-    if (v !== 'free' && v !== 'guided') { const off = this.camera.position.clone().sub(this.controls.target); this.cur.dist = off.length(); this.cur.az = Math.atan2(off.x, off.z); this.cur.el = Math.asin(Math.min(1, off.y / this.cur.dist)); this.cur.y = this.controls.target.y; }
+    if (v !== 'free' && v !== 'guided' && this.camera.position.distanceToSquared(this.controls.target) > 0) { const off = this.camera.position.clone().sub(this.controls.target); this.cur.dist = off.length(); this.cur.az = Math.atan2(off.x, off.z); this.cur.el = Math.asin(Math.min(1, off.y / this.cur.dist)); this.cur.y = this.controls.target.y; }
   }
 
   /** Shift the picture so the figure sits clear of the text panel. Fractions of the viewport. */
@@ -201,13 +185,13 @@ export class Stage {
     } else if (close === 'feet') {
       const f = footL.clone().add(footR).multiplyScalar(0.5); target.set(f.x * sgn, 0, f.z); g.y = this.view === 'feet' ? 0.22 : 0.5; g.dist = this.view === 'feet' ? 2.5 : 3.7; g.el = 0.3;
     }
-    if (this.view === 'film') { g.az = 0; g.el = 0.06; }
+    if (this.view === 'film') { g.az = 0; g.el = 0.105; g.dist = 4.22; g.y = .81; }
     else if (this.view === 'behind') { g.az = body + Math.PI; g.el = 0.2; }
     else if (this.view === 'face') g.az = body;
     else if (this.view === 'side') g.az = body + Math.PI / 2;
     else if (this.view === 'above') { g.az = 0; g.el = 1.45; g.dist = 5.4; g.y = 0.5; }
     else if (this.view === 'hands' || this.view === 'feet') g.az = body + 0.45;
-    else if (this.view === 'guided') g.az = body + (Math.sin(wrap(body)) >= 0 ? -0.6 : 0.6);
+    else if (this.view === 'guided') g.az = body - 0.6 * Math.tanh(3 * Math.sin(body));
 
     const k = snap || this.calm ? 1 : 1 - Math.exp(-dt * 3.2), slow = snap || this.calm ? 1 : 1 - Math.exp(-dt * (this.view === 'guided' ? 0.75 : 2.6));
     target.y = this.view === 'free' ? this.controls.target.y : 0;
@@ -219,7 +203,10 @@ export class Stage {
       this.controls.update();
       const off = this.camera.position.clone().sub(this.controls.target); this.cur = { dist: off.length(), az: Math.atan2(off.x, off.z), el: Math.asin(Math.min(1, off.y / off.length())), y: this.controls.target.y };
     } else {
-      const c = this.cur, fit = Math.max(1, 0.92 / (this.camera.aspect * (1 - Math.abs(this.shift.x))));
+      const c = this.cur;
+      const width = this.renderer.domElement.clientWidth;
+      const usable = width > 900 ? width - Math.min(430, width * .36) - 214 : width;
+      const fit = Math.max(width <= 900 ? 1.10 : 1, .81 * this.renderer.domElement.clientHeight / usable);
       c.az += wrap(g.az - c.az) * slow; c.el += (g.el - c.el) * slow; c.dist += (g.dist * fit - c.dist) * slow; c.y += (g.y - c.y) * slow;
       this.controls.target.set(this.focus.x, c.y, this.focus.z);
       this.camera.position.set(this.focus.x + Math.sin(c.az) * Math.cos(c.el) * c.dist, c.y + Math.sin(c.el) * c.dist, this.focus.z + Math.cos(c.az) * Math.cos(c.el) * c.dist);

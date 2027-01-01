@@ -38,7 +38,7 @@ header button:hover, .controls button:hover { background: rgb(233 239 224 / 0.12
 #panel {
   position: fixed; left: 0; top: 0; bottom: 0; width: min(430px, 36vw); padding: 76px 28px 150px var(--edge); overflow-y: auto; z-index: 2;
   display: flex; flex-direction: column; gap: 20px; scrollbar-width: thin; scrollbar-color: var(--line) transparent;
-  background: linear-gradient(90deg, rgb(14 36 22 / 0.86) 55%, transparent);
+  background: linear-gradient(90deg, rgb(14 36 22 / 0.93) 80%, transparent);
   mask-image: linear-gradient(#000 calc(100% - 170px), transparent calc(100% - 104px));
 }
 .title { display: flex; gap: 18px; align-items: flex-start; }
@@ -66,9 +66,9 @@ h2 { font-size: 35px; line-height: 1.06; font-weight: 500; text-wrap: balance; }
 #phases [aria-current]::after { background: var(--straw); box-shadow: 0 0 0 4px rgb(216 192 127 / 0.25); }
 
 aside { position: fixed; right: 0; top: 64px; width: 214px; padding-right: var(--edge); display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; z-index: 2; }
-aside h3 { margin-bottom: 6px; }
+aside h3 { margin-bottom: 6px; color: var(--mist); text-shadow: 0 1px 3px #09180f, 0 0 8px #09180f; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chips button, .speeds button, .toggle { padding: 4px 11px; border: 1px solid var(--line); border-radius: 6px; font-size: 16px; background: rgb(14 36 22 / 0.5); }
+.chips button, .speeds button, .toggle { padding: 4px 11px; border: 1px solid var(--line); border-radius: 6px; font-size: 16px; background: rgb(14 36 22 / 0.78); }
 .chips button:hover, .speeds button:hover, .toggle:hover { border-color: var(--mist-dim); }
 [aria-pressed='true'] { background: var(--straw) !important; border-color: var(--straw) !important; color: var(--pine-deep); font-weight: 500; }
 #weight { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-variant-numeric: tabular-nums; }

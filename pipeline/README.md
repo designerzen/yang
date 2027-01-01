@@ -76,3 +76,16 @@ torso folds, and when a hand is a hook or a fist.
 
 A check that was not built in: in the finished bow stances the front leg carries 68–75% of the
 weight, where the textbook says 70%.
+
+## Playback refinements
+
+The bake estimates a shared horizontal correction from heel, forefoot and toe
+contacts. It favours slow points near the floor under load, letting the opposite
+end of a pivoting foot move. The correction preserves the relative positions
+of the feet and centre of mass. It does not guarantee zero slip.
+
+During the right heel kick the arm obscures the face. The head turn around
+207–211 source seconds is an estimate from the visible cheek and hair.
+The hook hand uses fitted finger curls and thumb opposition in the player.
+The clothing, tied hair and clearing are stylised approximations. The ponytail
+blends head and chest motion and the cloth uses skinning and shader folds.

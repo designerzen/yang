@@ -19,7 +19,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLEl
 async function load() {
   // the compass labels are drawn to a canvas, so their font has to be ready first
   await document.fonts.load('500 64px "Noto Serif SC"', '南').catch(() => undefined);
-  const get = async (f: string) => { const r = await fetch(`${import.meta.env.BASE_URL}data/${f}`); if (!r.ok) throw new Error(`${f}: ${r.status}`); return r; };
+  const get = async (f: string) => { const r = await fetch(`${import.meta.env.BASE_URL}data/${f}?v=3`); if (!r.ok) throw new Error(`${f}: ${r.status}`); return r; };
   const [mm, mb, fm, fb] = await Promise.all([get('motion.json').then((r) => r.json()), get('motion.bin').then((r) => r.arrayBuffer()), get('figure.json').then((r) => r.json() as Promise<FigureMeta>), get('figure.bin').then((r) => r.arrayBuffer())]);
   const rest = restMatrices(fm);
   return { motion: new Motion(mm, mb, rest), figure: new Figure(fm, fb) };
@@ -61,6 +61,7 @@ function start({ motion, figure }: Awaited<ReturnType<typeof load>>) {
 
   // ---- time
   function seek(to: number, keepFilm = false) {
+    if (!keepFilm) snap = true;
     t = Math.min(Math.max(to, 0), motion.duration);
     const p = locate(tl, t); if (p !== phase) showPhase(p);
     if (!keepFilm) film?.seek(toSource(map, t));
@@ -133,14 +134,14 @@ function start({ motion, figure }: Awaited<ReturnType<typeof load>>) {
 
   // ---- layout and loop
   const narrow = matchMedia('(max-width: 900px)');
-  const layout = () => { stage.setShift(narrow.matches ? 0 : 0.1, narrow.matches ? -0.03 : -0.045); snap = true; };
+  const layout = () => { stage.setShift(narrow.matches ? 0 : (Math.min(430, innerWidth * .36) - 214) / (2 * innerWidth), narrow.matches ? -0.03 : -0.045); snap = true; };
   new ResizeObserver(layout).observe(canvas); narrow.addEventListener('change', layout);
 
   const fromHash = () => { const n = Number(location.hash.slice(1)); if (n >= 1 && n <= 24 && tl[n - 1] !== movement()) seek(tl[n - 1].t0); };
   const asked = Number(location.hash.slice(1));
   seek(asked >= 1 && asked <= 24 ? tl[asked - 1].t0 : 0);
   addEventListener('hashchange', fromHash);
-  setSpeed('1'); setView(calm.matches ? 'film' : 'guided'); layout();
+  setSpeed('1'); setView('film'); layout();
 
   let last = performance.now();
   if (import.meta.env.DEV) Object.assign(window, { form: { seek, source: (s: number) => seek(toForm(map, s)), setView, stage, motion } });

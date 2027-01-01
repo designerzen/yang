@@ -15,7 +15,7 @@ export function restMatrices(meta: FigureMeta) {
 
 /** Loose cloth hangs: the underside of a sleeve drops away from the arm, whichever way the arm is held. */
 function silk(color: string, sheen: string) {
-  const m = new MeshPhysicalMaterial({ color, roughness: 0.52, sheen: 0.4, sheenColor: new Color(sheen), sheenRoughness: 0.38, side: DoubleSide });
+  const m = new MeshPhysicalMaterial({ color, roughness: 0.45, sheen: 0.53, sheenColor: new Color(sheen), sheenRoughness: 0.38, side: DoubleSide });
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float loose; varying vec3 vRest; varying float vLoose;')
@@ -52,11 +52,13 @@ export class Figure extends Group {
     this.bones = meta.bones.map(() => { const b = new Bone(); b.matrixAutoUpdate = false; b.matrixWorldAutoUpdate = false; return b; });
     this.skeleton = new Skeleton(this.bones, meta.bones.map((b) => rest[b].clone().invert()));
     const mats: Record<string, Material> = {
-      silk: silk('#dd86a4', '#ffe1ea'),
-      silk2: silk('#d37a99', '#ffd9e4'),
+      silk: silk('#eb8cb2', '#ffe1ea'),
+      silk2: silk('#e586ad', '#ffd9e4'),
       trim: new MeshPhysicalMaterial({ color: '#a8476a', roughness: 0.55 }),
       skin: new MeshPhysicalMaterial({ color: '#e2b59d', roughness: 0.62, sheen: 0.3, sheenColor: new Color('#ffd7bd') }),
+      detail: new MeshPhysicalMaterial({ color: '#603932', roughness: .85 }),
       hair: new MeshPhysicalMaterial({ color: '#211a1c', roughness: 0.48 }),
+      sole: new MeshPhysicalMaterial({ color: '#c5ab88', roughness: 0.85 }),
       shoe: new MeshPhysicalMaterial({ color: '#efeade', roughness: 0.7 }),
     };
     for (const i of meta.meshes) {
@@ -69,7 +71,7 @@ export class Figure extends Group {
       g.setAttribute('skinWeight', new BufferAttribute(new Uint8Array(buf, i.wgt, n * 4), 4, true));
       g.setAttribute('loose', new BufferAttribute(new Uint8Array(buf, i.loose, n), 1, true));
       g.setIndex(new BufferAttribute(i.wide ? new Uint32Array(buf, i.tri, i.tris * 3) : new Uint16Array(buf, i.tri, i.tris * 3), 1));
-      const mesh = new SkinnedMesh(g, mats[i.mat]);
+      const mesh = new SkinnedMesh(g, mats[i.name === 'soles' ? 'sole' : i.mat]);
       mesh.bindMode = DetachedBindMode;
       mesh.bind(this.skeleton, new Matrix4());
       mesh.castShadow = mesh.receiveShadow = true;

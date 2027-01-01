@@ -77,7 +77,7 @@ def soft(segs,tau):
     return w
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 # ---------- jacket
-hem=hipY-.20
+hem=hipY-.165
 def jacket(P):
     y=P[...,1];yy=np.clip(y,hem-.05,shY+.07);prof=PC([hem-.05,hem,hipY-.06,hipY+.08,hipY+.20,hipY+.34,shY-.06,shY+.0,shY+.07],[.194,.190,.178,.160,.148,.156,.152,.125,.060])(yy)
     dep=PC([hem-.05,hem,hipY-.02,hipY+.2,hipY+.34,shY-.04,shY+.07],[.146,.143,.134,.108,.112,.094,.056])(yy)
@@ -87,7 +87,7 @@ def jacket(P):
     for s in'LR':
         j=J[s];neckb=V(np.sign(j['sh'][0])*.030,shY+.050,-.012)
         ds.append(caps(P,neckb,j['sh']+V(0,-.012,0),.046,.049))
-        arm=sm(caps(P,j['sh']-V(0,.010,0),j['el'],.053,.047),caps(P,j['el'],j['wr']-j['d']*.004,.047,.060),.03)
+        arm=sm(caps(P,j['sh']-V(0,.010,0),j['el'],.063,.060),caps(P,j['el'],j['wr']-j['d']*.004,.060,.073),.034)
         arm=smax(arm,(P-j['wr'])@j['d']-.004,.010);ds.append(arm)
     d=union(ds,.045)
     return d
@@ -101,7 +101,11 @@ jw0=soft({**bs,**limb('L'),**limb('R')},.022)
 def jw(v):
     W=jw0(v);W/=W.sum(1,keepdims=True)
     # the skirt of the jacket follows the thighs
-    f=ss(hipY+.05,hem+.03,v[:,1])*(np.abs(v[:,0])<.25)*(.58+.36*ss(-.06,.05,v[:,2]));r=ss(-.075,.075,v[:,0])
+    # Spread the pull across the front panel. Leave the back free to hang
+    # when one thigh rises above the hips.
+    front=ss(-.09,.11,v[:,2])
+    f=ss(hipY+.10,hem-.04,v[:,1])*(np.abs(v[:,0])<.25)*(.39+.50*front)
+    r=ss(-.115,.115,v[:,0])
     arm=W[:,[BI[b+s] for b in('uarm','farm') for s in'LR']].sum(1);f=f*(arm<.3)
     W*=(1-f)[:,None];W[:,BI['thighL']]+=f*r;W[:,BI['thighR']]+=f*(1-r);return W
 def jl(v):
@@ -112,8 +116,8 @@ def jl(v):
 build('jacket',jacket,(-.66,hem-.03,-.2),(.66,shY+.10,.2),.0085,jw,'silk',jl)
 # sleeve openings are capped dark by the cuff; collar and fastenings
 def collar(P):
-    c=V(0,shY+.098,-.008);q=P-c;q=q@np.array([[1,0,0],[0,np.cos(.18),-np.sin(.18)],[0,np.sin(.18),np.cos(.18)]])
-    r=np.sqrt(q[...,0]**2+(q[...,2]/1.05)**2);return np.maximum(np.abs(r-.0580)-.0035,np.abs(q[...,1])-.021)-.003
+    c=V(0,shY+.098,-.014);q=P-c;q=q@np.array([[1,0,0],[0,np.cos(.18),-np.sin(.18)],[0,np.sin(.18),np.cos(.18)]])
+    r=np.sqrt(q[...,0]**2+(q[...,2]/1.05)**2);return np.maximum(np.abs(r-.0620)-.0035,np.abs(q[...,1])-.021)-.003
 neckw=lambda v:np.stack([np.where(np.full(len(v),BI[b] in(BI['chest'],BI['neck'])),.7 if b=='chest' else .3 if b=='neck' else 0,0) for b in ALL],1)
 build('collar',collar,(-.09,shY+.03,-.1),(.09,shY+.16,.09),.0035,neckw,'trim')
 def front(y):
@@ -128,10 +132,14 @@ build('frogs',frogs,(-.045,hem+.07,.05),(.045,shY+.06,.18),.0026,jw,'trim')
 def trousers(P):
     ds=[ell(P,V(0,hipY-.03,-.004),(.140,.13,.100))]
     for s in'LR':
-        j=J[s];ds.append(sm(caps(P,j['hp']-V(0,.03,0),j['kn'],.079,.064),caps(P,j['kn'],j['an']+V(0,.0,-.004),.064,.076),.05))
-    return smax(union(ds,.03)+.022*ss(hem-.02,hem+.10,P[...,1]),.030-P[...,1],.012)      # slimmer where the jacket covers it
+        j=J[s];ds.append(sm(caps(P,j['hp']-V(0,.03,0),j['kn'],.085,.077),caps(P,j['kn'],j['an']+V(0,.0,-.004),.077,.073),.045))
+    # Cloth gathers at the ankle and forms sloping folds behind the knee.
+    x,y,z=np.moveaxis(P,-1,0)
+    gather=.0035*np.sin(89*y+26*z+22*abs(x)+1.3*np.sin(48*x))*np.exp(-((y-.135)/.086)**2)
+    knee=.002*np.sin(72*y-23*z+28*x)*np.exp(-((y-A-L['shin'])/.105)**2)
+    return smax(union(ds,.03)+gather+knee+.026*ss(hem-.055,hem+.08,P[...,1]),.058-P[...,1],.012)      # slimmer where the jacket covers it
 tw=soft({'pelvis':lambda v:np.maximum(box(v,V(0,hipY,0),(.14,.07,.10),.05),0),**leg('L'),**leg('R')},.018)
-build('trousers',trousers,(-.24,.01,-.16),(.24,hipY+.11,.16),.0085,tw,'silk2',lambda v:.8*ss(hipY-.25,.1,v[:,1]))
+build('trousers',trousers,(-.24,.01,-.16),(.24,hipY+.11,.16),.0085,tw,'silk2',lambda v:.35*ss(hipY-.25,.1,v[:,1]))
 # ---------- shoes
 def shoe(P):
     d=np.full(P.shape[:-1],9.)
@@ -159,9 +167,9 @@ def head(P0):
     d=-sm(-d,ell(P,V(.031,-.010,.094),(.022,.014,.016)),.022)
     d=sm(d,caps(P,V(0,.008,.082),V(0,-.026,.0955),.0055,.0080),.016)
     d=sm(d,ell(P,V(0,-.058,.074),(.020,.010,.010)),.016)
-    d=sm(d,ell(P,V(.040,-.030,.050),(.018,.022,.022)),.03)
+    d=sm(d,ell(P,V(.040,-.030,.050),(.016,.021,.021)),.03)
     d=sm(d,ell(P,V(.0715,-.006,-.006),(.0065,.024,.014)),.007)
-    d=sm(d,caps(P,V(0,-.06,-.016),V(0,-.20,-.022),.049,.052),.034)
+    d=sm(d,caps(P,V(0,-.06,-.016),V(0,-.20,-.018),.045,.045),.034)
     return d
 def hw(v):
     f=ss(-.075,-.115,v[:,1]-earY);c=ss(-.15,-.21,v[:,1]-earY)*.8;W=np.zeros((len(v),len(ALL)));W[:,BI['head']]=1-f;W[:,BI['neck']]=f*(1-c);W[:,BI['chest']]=f*c;return W
@@ -172,11 +180,33 @@ def hair(P0):
     line=P[...,2]*.80-P[...,1]*.62-.022+.9*np.maximum(0,.03-a)*.35                 # hairline plane
     low=-.045-P[...,1]-.25*np.minimum(0,P[...,2])*0
     d=np.maximum(np.maximum(sk,line),low);d=smax(d,-ell(Q,V(.078,-.006,.002),(.020,.032,.022)),.006)
-    bun=ell(P,V(0,.072,-.098),(.036,.034,.032));d=sm(d,bun,.012);return d
+    return sm(d,ell(P,V(0,.016,-.102),(.030,.031,.030)),.012)
 def hdw(v):W=np.zeros((len(v),len(ALL)));W[:,BI['head']]=1;return W
+# Fine, recessed lines following the face surface, with a relaxed gaze.
+def features(P0):
+    x,y,z=np.moveaxis(P0-E,-1,0);a=np.abs(x)
+    lid=np.hypot((a-.028)/.013,(y+.009-.002*np.cos((a-.028)*112))/.0022)
+    brow=np.hypot((a-.030)/.018,(y-.010+.003*((a-.029)/.018)**2)/.0028)
+    mouth=np.hypot(x/.016,(y+.058-.0018*(x/.016)**2)/.0018)
+    return np.maximum((np.minimum(np.minimum(lid,brow),mouth)-1)*.003,np.abs(head(P0)-.0006)-.0011)
+build('features',features,(-.054,earY-.065,.051),(.054,earY+.018,.104),.001,hdw,'detail')
 build('hair',hair,(-.1,earY-.07,-.15),(.1,earY+.14,.1),.0036,hdw,'hair')
-def pin(P0):P=P0-E;return caps(P,V(-.062,.085,-.100),V(.062,.060,-.100),.0028,.0036)
-build('pin',pin,(-.08,earY+.04,-.12),(.08,earY+.11,-.08),.0026,hdw,'trim')
+# Hair tied at the nape. Blend down the back so a head turn moves the tie
+# without swinging the full length through the shoulders.
+def tail(P):
+    x,y,z=np.moveaxis(P-E,-1,0)
+    t=np.clip((.016-y)/.49,0,1)
+    width=.021+.012*np.sin(np.pi*t)-.015*ss(.78,1,t)
+    back=.112+.050*ss(0,.56,t)
+    radial=np.hypot(x-.008*np.sin(5*t),1.36*(z+back))
+    return np.maximum(radial-width+.0014*np.cos(470*x+6*t),np.maximum(y-.018,-.474-y))
+def tailw(v):
+    w=hdw(v);f=ss(earY-.01,shY-.035,v[:,1])
+    w[:,BI['head']]=1-f;w[:,BI['chest']]=f
+    return w
+build('tail',tail,(-.055,earY-.49,-.21),(.055,earY+.03,-.08),.004,tailw,'hair')
+def pin(P0):P=P0-E;return caps(P,V(-.032,.021,-.124),V(.032,.009,-.124),.003,.0036)
+build('pin',pin,(-.08,earY-.01,-.14),(.08,earY+.11,-.08),.0026,hdw,'trim')
 # ---------- hands
 for s,g in(('L',1),('R',-1)):
     wr=J[s]['wr'];hm=J[s]['hm'];seg=[]
