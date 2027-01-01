@@ -15,7 +15,7 @@ export function restMatrices(meta: FigureMeta) {
 
 /** Loose cloth hangs: the underside of a sleeve drops away from the arm, whichever way the arm is held. */
 function silk(color: string, sheen: string) {
-  const m = new MeshPhysicalMaterial({ color, roughness: 0.52, sheen: 1, sheenColor: new Color(sheen), sheenRoughness: 0.38, side: DoubleSide });
+  const m = new MeshPhysicalMaterial({ color, roughness: 0.52, sheen: 0.4, sheenColor: new Color(sheen), sheenRoughness: 0.38, side: DoubleSide });
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float loose; varying vec3 vRest; varying float vLoose;')

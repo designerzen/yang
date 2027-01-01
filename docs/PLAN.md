@@ -27,8 +27,13 @@ film cannot show: names, breath, intent, common mistakes.
 2. **Fit**: solve one skeleton with fixed, symmetric bone lengths to all frames together. Terms:
    agreement with the 2D image, agreement with estimated depth, smoothness, joint limits, feet that
    do not slide or sink while planted.
-3. **Derive**: weight per foot, footprints, centre of mass, from the solved motion.
-4. **Check**: render the solved pose beside the source frame for every movement and inspect.
+3. **Embody**: fit a jointed body to that, with hinge elbows and knees, measured joint ranges, solid
+   limbs and trunk, and balance over the feet. Poses a person could not hold cannot be expressed.
+4. **Derive**: weight per foot, footprints, centre of mass, from the solved motion.
+5. **Check**: audit the result for joints out of range and limbs through the body, and render the solved pose beside the source frame for every movement and inspect.
+
+The second solve was added after the first release. Solving joint positions and then guessing rotations let
+elbows and knees bend sideways and arms pass through the trunk. `pipeline/README.md` has the figures.
 
 ## Website (Vite, TypeScript, Three.js; static files only)
 

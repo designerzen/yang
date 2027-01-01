@@ -13,7 +13,7 @@ fing=dict(ix=(.027,.080,(.037,.023,.018),.0092),mi=(.008,.083,(.041,.026,.019),.
 FB=[]
 for s,g in(('L',1),('R',-1)):
     a=np.radians(38);d=V(g*np.sin(a),-np.cos(a),0);sh=V(g*sx,shY,0);el=sh+d*L['uarm'];wr=el+d*L['farm'];y=-d
-    fz=-Z;fx=np.cross(y,fz);rest['uarm'+s]=(sh,np.stack([fx,y,fz],1))
+    fz=-Z;fx=np.cross(y,fz);rest['clav'+s]=(V(0,shY,0),I);rest['uarm'+s]=(sh,np.stack([fx,y,fz],1))
     hm=np.stack([Z,y,np.cross(Z,y)],1);rest['farm'+s]=(el,hm);rest['hand'+s]=(wr,hm)
     hp=V(g*hx,hipY,0);kn=V(g*hx,A+L['shin'],0);an=V(g*hx,A,0);rest['thigh'+s]=(hp,I);rest['shin'+s]=(kn,I);rest['foot'+s]=(an,I)
     J[s]=dict(sh=sh,el=el,wr=wr,hp=hp,kn=kn,an=an,hm=hm,d=d)
@@ -79,8 +79,8 @@ ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 # ---------- jacket
 hem=hipY-.20
 def jacket(P):
-    y=P[...,1];yy=np.clip(y,hem-.05,shY+.07);prof=PC([hem-.05,hem,hipY-.06,hipY+.08,hipY+.20,hipY+.34,shY-.06,shY+.0,shY+.07],[.204,.200,.182,.160,.148,.156,.152,.125,.060])(yy)
-    dep=PC([hem-.05,hem,hipY-.02,hipY+.2,hipY+.34,shY-.04,shY+.07],[.160,.156,.138,.108,.112,.094,.056])(yy)
+    y=P[...,1];yy=np.clip(y,hem-.05,shY+.07);prof=PC([hem-.05,hem,hipY-.06,hipY+.08,hipY+.20,hipY+.34,shY-.06,shY+.0,shY+.07],[.194,.190,.178,.160,.148,.156,.152,.125,.060])(yy)
+    dep=PC([hem-.05,hem,hipY-.02,hipY+.2,hipY+.34,shY-.04,shY+.07],[.146,.143,.134,.108,.112,.094,.056])(yy)
     k=np.sqrt((P[...,0]/prof)**2+((P[...,2]-.004)/dep)**2);body=(k-1)*np.minimum(prof,dep)*.95
     body=smax(body,hem-y,.012);body=smax(body,y-(shY+.085),.02)
     ds=[body]
@@ -94,7 +94,7 @@ def jacket(P):
 bs={'pelvis':lambda v:np.maximum(box(v,V(0,hipY-.02,0),(.16,.10,.11),.05),0),'spine':lambda v:np.maximum(box(v,V(0,hipY+.17,0),(.14,.07,.10),.05),0),
     'chest':lambda v:np.maximum(box(v,V(0,shY-.10,0),(.14,.12,.10),.05),0)}
 def limb(s):
-    j=J[s];return {'uarm'+s:lambda v:np.maximum(caps(v,j['sh']+j['d']*.05,j['el'],.05),0),'farm'+s:lambda v:np.maximum(caps(v,j['el'],j['wr'],.05),0)}
+    j=J[s];return {'clav'+s:lambda v:np.maximum(caps(v,V(np.sign(j['sh'][0])*.07,shY+.02,-.01),j['sh'],.045),0),'uarm'+s:lambda v:np.maximum(caps(v,j['sh']+j['d']*.05,j['el'],.05),0),'farm'+s:lambda v:np.maximum(caps(v,j['el'],j['wr'],.05),0)}
 def leg(s,r=.07):
     j=J[s];return {'thigh'+s:lambda v:np.maximum(caps(v,j['hp']-V(0,.08,0),j['kn'],r),0),'shin'+s:lambda v:np.maximum(caps(v,j['kn'],j['an'],r),0)}
 jw0=soft({**bs,**limb('L'),**limb('R')},.022)
@@ -129,7 +129,7 @@ def trousers(P):
     ds=[ell(P,V(0,hipY-.03,-.004),(.140,.13,.100))]
     for s in'LR':
         j=J[s];ds.append(sm(caps(P,j['hp']-V(0,.03,0),j['kn'],.079,.064),caps(P,j['kn'],j['an']+V(0,.0,-.004),.064,.076),.05))
-    return smax(union(ds,.03),.030-P[...,1],.012)
+    return smax(union(ds,.03)+.022*ss(hem-.02,hem+.10,P[...,1]),.030-P[...,1],.012)      # slimmer where the jacket covers it
 tw=soft({'pelvis':lambda v:np.maximum(box(v,V(0,hipY,0),(.14,.07,.10),.05),0),**leg('L'),**leg('R')},.018)
 build('trousers',trousers,(-.24,.01,-.16),(.24,hipY+.11,.16),.0085,tw,'silk2',lambda v:.8*ss(hipY-.25,.1,v[:,1]))
 # ---------- shoes

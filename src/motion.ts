@@ -64,11 +64,11 @@ export class Motion {
     put('head', neck.clone().add(axis('neck', [0, 1, 0], L.neck)));
     for (const s of ['L', 'R'] as const) {
       const g = s === 'L' ? 1 : -1;
-      const sh = neck.clone().add(axis('chest', [g, 0, 0], L.sh / 2));
+      const sh = neck.clone().add(axis('clav' + s, [g, 0, 0], L.sh / 2));
       const el = sh.clone().add(axis('uarm' + s, [0, -1, 0], L.uarm)), wr = el.clone().add(axis('farm' + s, [0, -1, 0], L.farm));
       const hp = this.root.clone().add(axis('pelvis', [g, 0, 0], L.hip / 2));
       const kn = hp.clone().add(axis('thigh' + s, [0, -1, 0], L.thigh)), an = kn.clone().add(axis('shin' + s, [0, -1, 0], L.shin));
-      put('uarm' + s, sh); put('farm' + s, el); put('hand' + s, wr); put('thigh' + s, hp); put('shin' + s, kn); put('foot' + s, an);
+      put('clav' + s, neck); put('uarm' + s, sh); put('farm' + s, el); put('hand' + s, wr); put('thigh' + s, hp); put('shin' + s, kn); put('foot' + s, an);
       this.fingers(s, g, hook[s], fist[s]);
     }
   }

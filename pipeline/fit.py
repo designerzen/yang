@@ -136,6 +136,8 @@ for n in N:
 CT=torch.stack([f(C[n]) for n in('heL','toL','smL','heR','toR','smR')],1);ci=[J[n] for n in('heL','toL','smL','heR','toR','smR')]
 HZ=f([1.,0.,1.]);GH=f([.045,.022,.022]*2)
 HV=torch.stack([f(np.cos(HD)),f(0*HD),f(-np.sin(HD))],-1);HF=torch.stack([f(np.sin(HD)),f(0*HD),f(np.cos(HD))],-1)
+np.savez('obs.npz',X=X,V=V,Z=Zd,conf=conf,wx=wx,HD=HD,WSL=WS['L'],WSR=WS['R'],WM=WM,WL=WL,WF=WF,WX=WX)      # body.py fits its jointed body to these
+if '--obs' in sys.argv: sys.exit()
 hub=lambda x,d:torch.where(x.abs()<d,.5*x*x/d,x.abs()-.5*d)
 g=lambda n:P[:,J[n]]
 ITER=int(sys.argv[1]) if len(sys.argv)>1 else 2500
