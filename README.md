@@ -26,6 +26,7 @@ pnpm build    # static site in dist/, works from any folder
 | `src/motion.ts` | Reads the motion file, poses the skeleton, finds footprints |
 | `src/figure.ts`, `src/cloth.ts` | The figure and its materials; playback of the simulated silk and ponytail |
 | `src/stage.ts`, `src/landscape.ts` | The scene, cameras and overlays; the clearing |
+| `src/data.ts` | Downloads the data files once and keeps them on the visitor's device until their contents change |
 | `src/film.ts` | Plays the source video beside the figure and follows its clock |
 | `public/data/` | Motion, figure and cloth, produced by the pipeline |
 | `pipeline/` | How that data was made. Not needed to run the site |

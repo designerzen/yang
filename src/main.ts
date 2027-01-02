@@ -7,6 +7,7 @@ import './style.css';
 import { SRGBColorSpace, TextureLoader } from 'three';
 import type { ClothMeta } from './cloth';
 import { OFFICIAL_SOURCES, TEN_ESSENTIALS } from './content/manual';
+import { getData, sizeOf, tidy } from './data';
 import { footworkDiagram, fullRouteDiagram, handsPlate, postureDiagram, stancesPlate } from './diagrams';
 import { Figure, restMatrices, type FigureMeta } from './figure';
 import { FilmPlayer } from './film';
@@ -55,41 +56,11 @@ function makeLoader() {
   return { setProgress, mark, finish, fail };
 }
 
-async function fetchBinaryWithProgress(
-  url: string,
-  fallbackBytes: number,
-  onDelta: (loaded: number, total: number) => void,
-): Promise<ArrayBuffer> {
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(`${url}: ${r.status}`);
-  const hdr = Number(r.headers.get('content-length')) || 0;
-  const total = hdr > 0 ? hdr : fallbackBytes;
-  if (!r.body) {
-    const buf = await r.arrayBuffer();
-    onDelta(buf.byteLength, Math.max(total, buf.byteLength));
-    return buf;
-  }
-  const reader = r.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let loaded = 0;
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    chunks.push(value);
-    loaded += value.byteLength;
-    onDelta(loaded, Math.max(total, loaded));
-  }
-  const out = new Uint8Array(loaded);
-  let off = 0;
-  for (const c of chunks) { out.set(c, off); off += c.byteLength; }
-  return out.buffer;
-}
-
 async function load(ui: ReturnType<typeof makeLoader>) {
-  // Exact uncompressed fallback byte counts in case CDN omits Content-Length (e.g. gzipped chunked transfer)
-  const expected = { motion: 714444, figure: 1498520, cloth: 2374960 };
+  const files = { motion: 'motion.bin', figure: 'figure.bin', cloth: 'cloth.bin' };
+  const totals = { motion: sizeOf(files.motion), figure: sizeOf(files.figure), cloth: sizeOf(files.cloth) };
   const got = { motion: 0, figure: 0, cloth: 0 };
-  const totals = { ...expected };
+  let fetching = false;
   const mb = (n: number) => (n / (1024 * 1024)).toFixed(1);
 
   const updateDownload = () => {
@@ -100,32 +71,35 @@ async function load(ui: ReturnType<typeof makeLoader>) {
     if (got.motion < totals.motion) active.push('motion');
     if (got.figure < totals.figure) active.push('figure');
     if (got.cloth < totals.cloth) active.push('silk drape');
-    const label = active.length ? `Downloading ${active.join(', ')}…` : 'Downloads complete…';
+    const label = !fetching ? 'Opening the copy saved on this device…' : active.length ? `Downloading ${active.join(', ')}…` : 'Downloads complete…';
     ui.setProgress(frac * 74, label, `${mb(sumGot)} / ${mb(sumTot)} MB`);
   };
 
   ui.mark('motion', 'active'); ui.mark('figure', 'active'); ui.mark('cloth', 'active');
-  ui.setProgress(3, 'Downloading 3D motion, figure & silk drape…', `0.0 / ${mb(expected.motion + expected.figure + expected.cloth)} MB`);
+  ui.setProgress(3, 'Looking for a saved copy…', '');
 
-  const url = (f: string) => `${import.meta.env.BASE_URL}data/${f}?v=4`;
-  const json = async <T>(f: string) => { const r = await fetch(url(f)); if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.json() as Promise<T>; };
-  const track = (key: 'motion' | 'figure' | 'cloth', file: string) =>
-    fetchBinaryWithProgress(url(file), expected[key], (loaded, total) => {
-      got[key] = loaded; totals[key] = total; updateDownload();
-    }).then((buf) => { got[key] = totals[key]; ui.mark(key, 'ready'); updateDownload(); return buf; });
+  const json = async <T>(f: string) => JSON.parse(new TextDecoder().decode(await getData(f))) as T;
+  const track = (key: keyof typeof files) =>
+    getData(files[key], (bytes, saved) => { got[key] = bytes; if (!saved) fetching = true; updateDownload(); })
+      .then((buf) => { ui.mark(key, 'ready'); return buf; });
+  const picture = async (f: string) => {
+    const at = URL.createObjectURL(new Blob([await getData(f)], { type: 'image/jpeg' }));
+    try { return await new TextureLoader().loadAsync(at); } finally { URL.revokeObjectURL(at); }
+  };
 
   // Load fonts in parallel with data so they never block downloading
   const fontReady = document.fonts.load('500 64px "Noto Serif SC"', '南').catch(() => undefined);
   const [mm, mbuf, fm, fbuf, cm, cbuf, face] = await Promise.all([
     json<Motion['meta']>('motion.json'),
-    track('motion', 'motion.bin'),
+    track('motion'),
     json<FigureMeta>('figure.json'),
-    track('figure', 'figure.bin'),
+    track('figure'),
     json<ClothMeta>('cloth.json'),
-    track('cloth', 'cloth.bin'),
-    new TextureLoader().loadAsync(url('face.jpg')),
+    track('cloth'),
+    picture('face.jpg'),
   ]);
   await fontReady;
+  void tidy();
 
   face.colorSpace = SRGBColorSpace; face.anisotropy = 4;
   ui.mark('stage', 'active');
