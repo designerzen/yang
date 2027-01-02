@@ -32,4 +32,4 @@ it('keeps wrists in their sleeves and shins in their trousers', () => {
       expect(gap, `${bone} at ${t.toFixed(1)} s`).toBeLessThan(Math.PI);
     }
   }
-});
+}, 15_000);

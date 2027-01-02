@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Yang tai chi, 24 movements in 3D</title>
-    <meta name="description" content="The simplified Yang 24-form as a 3D film you can walk around. Every movement named, described and timed, recovered frame by frame from a performance by Gao Jiamin." />
+    <meta name="description" content="The official simplified Yang 24-form as an interactive 3D film with traditional manual diagrams, Yang-style nuances, and a spoken Read-Out voice coach, recovered frame by frame from Gao Jiamin." />
     <meta name="theme-color" content="#173321" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23173321'/%3E%3Ccircle cx='16' cy='9' r='4' fill='%23dd86a4'/%3E%3Cpath d='M5 14q11 5 22 0M16 15v6l-7 7M16 21l7 7' stroke='%23dd86a4' stroke-width='3.4' stroke-linecap='round' fill='none'/%3E%3C/svg%3E" />
   </head>
@@ -15,6 +15,7 @@
     <header>
       <h1>Yang tai chi, 24 movements</h1>
       <button id="open-index" type="button" aria-haspopup="dialog">All movements</button>
+      <button id="open-manual" type="button" aria-haspopup="dialog">Manual &amp; principles</button>
       <button id="open-about" type="button" aria-haspopup="dialog">About</button>
     </header>
 
@@ -28,9 +29,28 @@
         </div>
       </div>
       <p id="summary"></p>
+
+      <dl id="specs" class="specs" aria-label="Official form alignment">
+        <div><dt>Stance</dt><dd id="spec-stance"></dd></div>
+        <div><dt>Energy</dt><dd id="spec-energy"></dd></div>
+        <div><dt>Gaze</dt><dd id="spec-gaze"></dd></div>
+      </dl>
+
+      <section id="diagrams-box" aria-label="Manual diagrams">
+        <div class="diag-bar">
+          <h3>Manual diagrams</h3>
+          <div class="diag-tabs" role="group" aria-label="Diagram view">
+            <button id="tab-posture" type="button" aria-pressed="true">Posture</button>
+            <button id="tab-footwork" type="button" aria-pressed="false">Footwork</button>
+            <button id="open-plate" type="button" title="Enlarge both diagrams">Enlarge</button>
+          </div>
+        </div>
+        <button id="diagram-stage" type="button" class="diagram-card" aria-label="Enlarge movement diagrams"></button>
+      </section>
+
       <ol id="phases"></ol>
-      <section><h3>Notice</h3><ul id="notice"></ul></section>
-      <section><h3>Purpose</h3><p id="purpose"></p></section>
+      <section><h3>Nuances to notice</h3><ul id="notice"></ul></section>
+      <section><h3>Application &amp; intent</h3><p id="purpose"></p></section>
       <section><h3>Common mistake</h3><p id="mistake"></p></section>
       <p><a id="film-link" target="_blank" rel="noopener">Watch this moment in the film</a></p>
     </main>
@@ -54,7 +74,15 @@
     </aside>
 
     <footer>
-      <p id="caption" aria-live="off"></p>
+      <div id="coach-bar" hidden aria-label="Voice coach">
+        <p id="caption" aria-live="polite"></p>
+        <div class="coach-opts">
+          <button id="coach-wait" type="button" class="toggle" aria-pressed="true" title="Hold gently at the end of a step until the voice finishes">Wait for voice</button>
+          <button id="coach-detail" type="button" class="toggle" aria-pressed="false" title="Also read movement overview and key nuance">Full coaching</button>
+          <button id="coach-now" type="button" class="toggle" title="Read the current movement and step aloud now">Read step</button>
+          <select id="voice-select" aria-label="Coach voice" hidden></select>
+        </div>
+      </div>
       <div id="timeline">
         <div id="chapters" aria-hidden="true"></div>
         <input id="seek" type="range" min="0" step="0.01" value="0" aria-label="Position in the form" />
@@ -65,28 +93,49 @@
         <button id="next" type="button" aria-label="Next movement"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7z" /></svg></button>
         <span id="time"></span>
         <div class="speeds" role="group" aria-label="Speed" id="speeds"></div>
+        <button id="readout" type="button" class="toggle" aria-pressed="false" title="Read spoken step-by-step instructions aloud (V)">Read out</button>
         <button id="loop" type="button" class="toggle" aria-pressed="false">Repeat<span> movement</span></button>
       </div>
     </footer>
 
     <dialog id="index" aria-labelledby="index-title">
-      <form method="dialog"><h2 id="index-title">All movements</h2><button>Close</button></form>
+      <form method="dialog"><h2 id="index-title">All 24 movements</h2><button>Close</button></form>
       <ol id="index-list"></ol>
+    </dialog>
+
+    <dialog id="plate-modal" aria-labelledby="plate-title">
+      <form method="dialog"><h2 id="plate-title">Movement diagrams</h2><button>Close</button></form>
+      <p id="plate-subtitle" class="plate-sub"></p>
+      <div id="plate-grid" class="plate-grid"></div>
+      <p class="plate-foot">Drawn in the convention of the 1956 <em>Simplified Taijiquan</em> manual (dashed line = left limb, solid line = right limb, red numerals = step order). <button id="plate-to-manual" type="button" class="link-btn">View official stances, hand shapes &amp; Ten Essentials</button></p>
+    </dialog>
+
+    <dialog id="manual" aria-labelledby="manual-title">
+      <form method="dialog"><h2 id="manual-title">Official Yang 24 manual &amp; principles</h2><button>Close</button></form>
+      <p class="manual-intro">Reference diagrams and internal criteria compiled from the 1956 Chinese National Sports Commission standard (<em>Simplified “Taijiquan”</em>, Foreign Languages Press, Beijing), Yang Chengfu’s <em>Ten Essentials</em> (1934), and the Chinese Wushu Association 24-Form standard.</p>
+      <div id="manual-plates" class="manual-plates"></div>
+      <h3>Yang Chengfu’s Ten Essentials <span class="han-inline" lang="zh-Hans">太极拳十要</span></h3>
+      <ol id="essentials-list" class="essentials"></ol>
+      <h3>Authoritative sources</h3>
+      <ul id="sources-list" class="sources"></ul>
     </dialog>
 
     <dialog id="about" aria-labelledby="about-title">
       <form method="dialog"><h2 id="about-title">About</h2><button>Close</button></form>
-      <p>This is the simplified Yang form of 24 movements, composed in 1956. It follows one performance, by Gao Jiamin 高佳敏, in <a href="https://youtu.be/YdFtOzwMwAY" target="_blank" rel="noopener">this film</a>. The footage is credited to taiji.de, the English titles to Robert C. Martin and the Chinese titles to K.S. Teow.</p>
+      <p>This is the official Simplified Yang-style 24-Form Taijiquan, standardized in 1956 by the Chinese National Physical Culture &amp; Sports Commission (led by Li Tianji). The 3D motion follows one continuous performance by Gao Jiamin <span class="han-inline" lang="zh-Hans">高佳敏</span> in <a href="https://youtu.be/YdFtOzwMwAY" target="_blank" rel="noopener">this film</a>. The footage is credited to taiji.de, English subtitles to Robert C. Martin, and Chinese subtitles to K.S. Teow.</p>
+      <h3>Teaching notes, diagrams &amp; Read-Out coach</h3>
+      <p>Movement names, stance geometry (~30 cm bow-stance width, 45°–60° rear foot, 70/30 and 90/10 weight ratios), gaze cues (<em>yǎnshén</em>), hand shapes, and internal nuances follow the 1956 <em>Simplified “Taijiquan”</em> manual (Foreign Languages Press), Yang Chengfu’s <em>Ten Essentials</em> (1934), and the Chinese Wushu Association standard, verified against Gao Jiamin’s footage. Posture and overhead footwork diagrams follow the classic Beijing manual convention (dashed line for left, solid for right). <strong>Read out</strong> uses your browser’s speech engine to guide you hands-free—in <em>Wait for voice</em> mode, the figure pauses calmly at the end of a step until the spoken cue finishes.</p>
       <h3>How the figure moves</h3>
       <p>Her body, hands and feet were tracked in every frame, then fitted to a jointed body. Each joint turns only as far as a person’s can, arms and legs cannot pass through the body, and she stays balanced over her feet. The title cards in the film pause the performance, so they were cut and the 24 parts joined into one. About a third of a second behind each card is hidden, and is filled in. Her silk and ponytail were simulated from those movements, so their folds are a likely drape and not the film’s own. The face is a generic one, from the MakeHuman project, not Gao Jiamin’s.</p>
       <h3>What is less certain</h3>
-      <p>A single camera cannot see depth. Distance toward and away from it is estimated, most loosely where a limb is hidden behind the body. Hook hands and fists were set by watching the film; individual fingers are too small in it to measure. Breathing cannot be seen either, so the cues follow common teaching. The weight figures are calculated from the balance of the body, not measured.</p>
+      <p>A single camera cannot see depth. Distance toward and away from it is estimated, most loosely where a limb is hidden behind the body. Hook hands and fists were set by watching the film; individual fingers are too small in it to measure. Breathing cannot be seen either, so the cues follow standard Yang-style teaching. The weight figures are calculated from the balance of the body, not measured.</p>
       <h3>Keys</h3>
       <dl>
         <div><dt>Space</dt><dd>Play or pause</dd></div>
         <div><dt>← →</dt><dd>Previous or next step</dd></div>
         <div><dt>Shift ← →</dt><dd>Previous or next movement</dd></div>
         <div><dt>1 2 3</dt><dd>Quarter, half, full speed</dd></div>
+        <div><dt>V</dt><dd>Toggle Read-Out voice coach</dd></div>
         <div><dt>R</dt><dd>Repeat this movement</dd></div>
         <div><dt>M</dt><dd>Mirror</dd></div>
       </dl>

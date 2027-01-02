@@ -17,7 +17,10 @@ pnpm build    # static site in dist/, works from any folder
 
 | Path | What it holds |
 | --- | --- |
-| `src/content/form.ts` | All the words. Times are seconds of the original video, so each can be checked against it |
+| `src/content/form.ts` | Official Yang 24 wording, nuances, gaze/stance specs, and spoken Read-Out cues. Times are seconds of the original video |
+| `src/content/manual.ts` | Yang Chengfu's Ten Essentials and official reference sources |
+| `src/diagrams.ts` | Traditional ink-manual posture, overhead footwork, floor-plan, stance, and hand-shape SVG diagrams |
+| `src/narrator.ts` | Hands-free "Read out" voice coach with Coach-pace waiting and live captions |
 | `src/timeline.ts` | Converts video time to form time (the video's title cards are cut out) |
 | `src/motion.ts` | Reads the motion file, poses the skeleton, finds footprints |
 | `src/figure.ts`, `src/cloth.ts` | The figure and its materials; playback of the simulated silk and ponytail |
