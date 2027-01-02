@@ -25,6 +25,7 @@ export class Motion {
   private d: Int16Array;
   private q: Record<string, Quaternion> = {};
   private fingerLocal: Record<string, Matrix4> = {};
+  private cachedPrints: Print[] | null = null;
 
   constructor(readonly meta: Meta, buf: ArrayBuffer, rest: Record<string, Matrix4>) {
     this.d = new Int16Array(buf);
@@ -106,8 +107,10 @@ export class Motion {
   heading(b: string) { const e = this.bone[b].elements; return Math.atan2(e[8], e[10]); }
   get duration() { return this.meta.duration; }
 
-  /** Every place a foot is set down, found from the motion itself. */
+  /** Every place a foot is set down, found from the motion itself (cached). */
   footprints(): Print[] {
+    if (this.cachedPrints) return this.cachedPrints;
+    const prevTime = this.time;
     const out: Print[] = [], dt = 1 / this.meta.fps;
     const cur: Record<string, { n: number; x: number; z: number; yaw: number; t0: number; last: number } | null> = { L: null, R: null };
     const prev: Record<string, Vector3 | null> = { L: null, R: null };
@@ -133,6 +136,8 @@ export class Motion {
       }
     }
     close('L'); close('R');
-    return out.sort((a, b) => a.t0 - b.t0);
+    this.sample(prevTime);
+    this.cachedPrints = out.sort((a, b) => a.t0 - b.t0);
+    return this.cachedPrints;
   }
 }

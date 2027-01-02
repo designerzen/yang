@@ -8,9 +8,29 @@
     <meta name="theme-color" content="#173321" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23173321'/%3E%3Ccircle cx='16' cy='9' r='4' fill='%23dd86a4'/%3E%3Cpath d='M5 14q11 5 22 0M16 15v6l-7 7M16 21l7 7' stroke='%23dd86a4' stroke-width='3.4' stroke-linecap='round' fill='none'/%3E%3C/svg%3E" />
   </head>
-  <body>
+  <body class="loading">
     <canvas id="stage" tabindex="0" aria-label="3D figure performing the form. Drag to orbit, scroll to zoom."></canvas>
-    <p id="status" role="status">Loading the form…</p>
+    <div id="loader" role="status" aria-live="polite">
+      <div class="loader-card">
+        <p class="loader-han" lang="zh-Hans">简化二十四式太极拳</p>
+        <p class="loader-title">Yang Tai Chi · 24 Movements in 3D</p>
+        <p id="status" class="loader-step">Connecting to load 3D form data…</p>
+        <div class="loader-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="loader-bar-wrap">
+          <i id="loader-bar"></i>
+        </div>
+        <div class="loader-meta">
+          <span id="loader-bytes">0.0 / 4.5 MB</span>
+          <span id="loader-pct">0%</span>
+        </div>
+        <ul id="loader-items" class="loader-items" aria-label="Loading checklist">
+          <li data-k="motion">3D motion <span>700 KB</span></li>
+          <li data-k="figure">3D figure <span>1.5 MB</span></li>
+          <li data-k="cloth">Simulated silk <span>2.3 MB</span></li>
+          <li data-k="stage">3D stage &amp; shaders <span>setup</span></li>
+        </ul>
+        <p class="loader-hint">First visit downloads ~4.5 MB of 3D motion, figure, and silk drape, then caches it in your browser.</p>
+      </div>
+    </div>
 
     <header>
       <h1>Yang tai chi, 24 movements</h1>

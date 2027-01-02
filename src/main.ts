@@ -21,19 +21,125 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLEl
   const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e;
 };
 
-async function load() {
-  // the compass labels are drawn to a canvas, so their font has to be ready first
-  await document.fonts.load('500 64px "Noto Serif SC"', '南').catch(() => undefined);
-  const url = (f: string) => `${import.meta.env.BASE_URL}data/${f}?v=4`;
-  const get = async (f: string) => { const r = await fetch(url(f)); if (!r.ok) throw new Error(`${f}: ${r.status}`); return r; };
-  const json = <T>(f: string) => get(f).then((r) => r.json() as Promise<T>), bin = (f: string) => get(f).then((r) => r.arrayBuffer());
-  const [mm, mb, fm, fb, cm, cb, face] = await Promise.all([json<Motion['meta']>('motion.json'), bin('motion.bin'), json<FigureMeta>('figure.json'), bin('figure.bin'), json<ClothMeta>('cloth.json'), bin('cloth.bin'), new TextureLoader().loadAsync(url('face.jpg'))]);
-  face.colorSpace = SRGBColorSpace; face.anisotropy = 4;
-  const rest = restMatrices(fm);
-  return { motion: new Motion(mm, mb, rest), figure: new Figure(fm, fb, cm, cb, face, mm.bones) };
+const nextPaint = () => new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+
+function makeLoader() {
+  const bar = $('loader-bar'), wrap = $('loader-bar-wrap'), bytesEl = $('loader-bytes'), pctEl = $('loader-pct'), statusEl = $('status');
+  const item = (k: string) => document.querySelector<HTMLLIElement>(`#loader-items li[data-k="${k}"]`);
+  const setProgress = (pct: number, stepText: string, bytesText?: string) => {
+    const p = Math.min(100, Math.max(0, Math.round(pct)));
+    bar.style.width = `${Math.max(2, p)}%`;
+    wrap.setAttribute('aria-valuenow', String(p));
+    pctEl.textContent = `${p}%`;
+    statusEl.textContent = stepText;
+    if (bytesText !== undefined) bytesEl.textContent = bytesText;
+  };
+  const mark = (k: string, state: 'active' | 'ready') => {
+    const li = item(k);
+    if (!li) return;
+    li.classList.toggle('active', state === 'active');
+    li.classList.toggle('ready', state === 'ready');
+  };
+  const finish = () => {
+    setProgress(100, '');
+    document.body.classList.remove('loading');
+    const loader = $('loader');
+    loader.classList.add('done');
+    window.setTimeout(() => { loader.hidden = true; }, 320);
+  };
+  const fail = (msg: string) => {
+    statusEl.classList.add('error');
+    statusEl.textContent = msg;
+    bytesEl.textContent = 'Load interrupted';
+  };
+  return { setProgress, mark, finish, fail };
 }
 
-function start({ motion, figure }: Awaited<ReturnType<typeof load>>) {
+async function fetchBinaryWithProgress(
+  url: string,
+  fallbackBytes: number,
+  onDelta: (loaded: number, total: number) => void,
+): Promise<ArrayBuffer> {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${url}: ${r.status}`);
+  const hdr = Number(r.headers.get('content-length')) || 0;
+  const total = hdr > 0 ? hdr : fallbackBytes;
+  if (!r.body) {
+    const buf = await r.arrayBuffer();
+    onDelta(buf.byteLength, Math.max(total, buf.byteLength));
+    return buf;
+  }
+  const reader = r.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let loaded = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    loaded += value.byteLength;
+    onDelta(loaded, Math.max(total, loaded));
+  }
+  const out = new Uint8Array(loaded);
+  let off = 0;
+  for (const c of chunks) { out.set(c, off); off += c.byteLength; }
+  return out.buffer;
+}
+
+async function load(ui: ReturnType<typeof makeLoader>) {
+  // Exact uncompressed fallback byte counts in case CDN omits Content-Length (e.g. gzipped chunked transfer)
+  const expected = { motion: 714444, figure: 1498520, cloth: 2374960 };
+  const got = { motion: 0, figure: 0, cloth: 0 };
+  const totals = { ...expected };
+  const mb = (n: number) => (n / (1024 * 1024)).toFixed(1);
+
+  const updateDownload = () => {
+    const sumGot = got.motion + got.figure + got.cloth;
+    const sumTot = totals.motion + totals.figure + totals.cloth;
+    const frac = Math.min(1, sumGot / Math.max(1, sumTot));
+    const active: string[] = [];
+    if (got.motion < totals.motion) active.push('motion');
+    if (got.figure < totals.figure) active.push('figure');
+    if (got.cloth < totals.cloth) active.push('silk drape');
+    const label = active.length ? `Downloading ${active.join(', ')}…` : 'Downloads complete…';
+    ui.setProgress(frac * 74, label, `${mb(sumGot)} / ${mb(sumTot)} MB`);
+  };
+
+  ui.mark('motion', 'active'); ui.mark('figure', 'active'); ui.mark('cloth', 'active');
+  ui.setProgress(3, 'Downloading 3D motion, figure & silk drape…', `0.0 / ${mb(expected.motion + expected.figure + expected.cloth)} MB`);
+
+  const url = (f: string) => `${import.meta.env.BASE_URL}data/${f}?v=4`;
+  const json = async <T>(f: string) => { const r = await fetch(url(f)); if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.json() as Promise<T>; };
+  const track = (key: 'motion' | 'figure' | 'cloth', file: string) =>
+    fetchBinaryWithProgress(url(file), expected[key], (loaded, total) => {
+      got[key] = loaded; totals[key] = total; updateDownload();
+    }).then((buf) => { got[key] = totals[key]; ui.mark(key, 'ready'); updateDownload(); return buf; });
+
+  // Load fonts in parallel with data so they never block downloading
+  const fontReady = document.fonts.load('500 64px "Noto Serif SC"', '南').catch(() => undefined);
+  const [mm, mbuf, fm, fbuf, cm, cbuf, face] = await Promise.all([
+    json<Motion['meta']>('motion.json'),
+    track('motion', 'motion.bin'),
+    json<FigureMeta>('figure.json'),
+    track('figure', 'figure.bin'),
+    json<ClothMeta>('cloth.json'),
+    track('cloth', 'cloth.bin'),
+    new TextureLoader().loadAsync(url('face.jpg')),
+  ]);
+  await fontReady;
+
+  face.colorSpace = SRGBColorSpace; face.anisotropy = 4;
+  ui.mark('stage', 'active');
+  ui.setProgress(80, 'Preparing 3D skeleton & simulated silk…', 'Unpacking geometry');
+  await nextPaint();
+  const rest = restMatrices(fm);
+  const motion = new Motion(mm, mbuf, rest);
+  const figure = new Figure(fm, fbuf, cm, cbuf, face, mm.bones);
+  return { motion, figure };
+}
+
+async function start({ motion, figure }: Awaited<ReturnType<typeof load>>, ui: ReturnType<typeof makeLoader>) {
+  ui.setProgress(88, 'Building clearing, footsteps & lighting…', 'Preparing 3D stage');
+  await nextPaint();
   const canvas = $<HTMLCanvasElement>('stage');
   const stage = new Stage(canvas, figure, motion);
   const map = motion.meta.timeMap, tl = buildTimeline(map, motion.duration);
@@ -283,6 +389,13 @@ function start({ motion, figure }: Awaited<ReturnType<typeof load>>) {
   addEventListener('hashchange', fromHash);
   setSpeed('1'); setView('film'); layout();
 
+  ui.setProgress(95, 'Compiling shaders & rendering first pose…', 'Almost ready');
+  await nextPaint();
+  // Render the very first 3D frame synchronously before revealing the stage so shaders compile cleanly
+  stage.update(t, 0, phase!, movement(), true); snap = false;
+  ui.mark('stage', 'ready');
+  ui.finish();
+
   let last = performance.now();
   if (import.meta.env.DEV) Object.assign(window, { form: { seek, source: (s: number) => seek(toForm(map, s)), setView, stage, motion, narrator } });
   const frame = (now: number) => {
@@ -311,10 +424,10 @@ function start({ motion, figure }: Awaited<ReturnType<typeof load>>) {
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
-  $('status').textContent = '';
 }
 
-load().then(start).catch((e: unknown) => {
+const loaderUI = makeLoader();
+load(loaderUI).then((assets) => start(assets, loaderUI)).catch((e: unknown) => {
   console.error(e);
-  $('status').textContent = e instanceof Error && /webgl/i.test(e.message) ? 'This page needs WebGL, which this browser has turned off.' : 'The form could not be loaded. Check your connection and reload the page.';
+  loaderUI.fail(e instanceof Error && /webgl/i.test(e.message) ? 'This page needs WebGL, which this browser has turned off.' : 'The form could not be loaded. Check your connection and reload the page.');
 });
