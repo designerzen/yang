@@ -28,7 +28,7 @@ export function landscape(woods: boolean) {
     const broad = n(x,y,64), mid = n(x,y,16), fine = n(x,y,4), grain = sample(x,y);
     if (woods) {
       const light = Math.max(0, broad*.54 + mid*.29 + fine*.17 - .36);
-      const leaves = light * (72 + fine*55 + grain*28);
+      const leaves = light * (78 + fine*36);
       const shade = Math.min(1, (512-y)/86);
       pixels.data[i++] = 12 + leaves*.76*shade;
       pixels.data[i++] = 25 + (12+leaves)*shade;
@@ -36,10 +36,10 @@ export function landscape(woods: boolean) {
       pixels.data[i++] = Math.min(255, (475-y + 65*(mid-.5) + 20*fine)*5);
     } else {
       const grass = broad*.62 + mid*.38;
-      const l = 32*(mid-.5) + 27*(fine-.5) + 42*(grain-.5);
-      pixels.data[i++] = 165 - grass*47 + l;
-      pixels.data[i++] = 120 + grass*9 + l;
-      pixels.data[i++] = 93 - grass*18 + l;
+      const l = 10*(mid-.5) + 12*(fine-.5) + 20*(grain-.5);
+      pixels.data[i++] = 116 - grass*34 + l;
+      pixels.data[i++] = 104 - grass*12 + l;
+      pixels.data[i++] = 72 - grass*16 + l;
       pixels.data[i++] = 255;
     }
   }

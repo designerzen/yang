@@ -1,7 +1,7 @@
 import { landscape, treeline } from './landscape';
 import {
   ACESFilmicToneMapping, BufferAttribute, BufferGeometry, CircleGeometry, Color, DirectionalLight, DynamicDrawUsage, Fog, Group, HemisphereLight, Line, LineBasicMaterial,
-  Mesh, MeshBasicMaterial, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, RingGeometry, Scene, Shape, ShapeGeometry, Vector3, WebGLRenderer, CanvasTexture, SRGBColorSpace,
+  Mesh, MeshBasicMaterial, MeshLambertMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, RingGeometry, Scene, Shape, ShapeGeometry, Vector3, WebGLRenderer, CanvasTexture, SRGBColorSpace,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Line2 } from 'three/addons/lines/Line2.js';
@@ -24,7 +24,7 @@ export class Stage {
   readonly controls: OrbitControls;
   private scene = new Scene();
   private world = new Group();
-  private sun = new DirectionalLight('#fff0d2', 3.1);
+  private sun = new DirectionalLight('#fff0d2', 2.9);
   private prints: { mesh: Mesh; print: Print }[] = [];
   private trails: Record<'L' | 'R', { past: Line2; next: Line2 }>;
   private discs: Record<'L' | 'R', { fill: Mesh; ring: Mesh }>;
@@ -49,12 +49,12 @@ export class Stage {
     this.scene.background = new Color(PINE);
     this.scene.fog = new Fog(PINE, 9, 23);
 
-    this.scene.add(new HemisphereLight('#d9ead8', '#3a4a2c', 1.55));
+    this.scene.add(new HemisphereLight('#d9ead8', '#3f4a34', 1.35));
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.mapSize.set(1536, 1536);
     Object.assign(this.sun.shadow.camera, { left: -2, right: 2, top: 2.4, bottom: -1.6, near: 1, far: 14 });
     this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.009; this.sun.shadow.radius = 3;
-    const rim = new DirectionalLight('#a9d6c4', 1.5); rim.position.set(-4, 3.5, -5);
+    const rim = new DirectionalLight('#cfe6e0', 2.2); rim.position.set(-4, 3.5, -5);
     this.scene.add(this.sun, this.sun.target, rim, this.world);
     this.world.add(this.ground(), figure, ...Object.values(this.groups));
 
@@ -94,7 +94,7 @@ export class Stage {
   /** A mown clearing: the line of travel, and the four directions. */
   private ground() {
     const g = new Group();
-    const lawn = new Mesh(new PlaneGeometry(36, 36), new MeshStandardMaterial({ map: landscape(false), roughness: 1 }));
+    const lawn = new Mesh(new PlaneGeometry(36, 36), new MeshLambertMaterial({ map: landscape(false) }));
     lawn.rotation.x = -Math.PI / 2; lawn.position.set(2.2, 0, -.4); lawn.receiveShadow = true;
     g.add(lawn, treeline());
     for (const [label, px, pz] of [['南 S', 2.2, 3.1], ['北 N', 2.2, -2.6], ['东 E', 6.1, 0.3], ['西 W', -1.7, 0.3]] as const) {

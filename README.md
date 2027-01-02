@@ -20,9 +20,10 @@ pnpm build    # static site in dist/, works from any folder
 | `src/content/form.ts` | All the words. Times are seconds of the original video, so each can be checked against it |
 | `src/timeline.ts` | Converts video time to form time (the video's title cards are cut out) |
 | `src/motion.ts` | Reads the motion file, poses the skeleton, finds footprints |
-| `src/figure.ts`, `src/stage.ts` | The figure and its cloth; the scene, cameras and overlays |
+| `src/figure.ts`, `src/cloth.ts` | The figure and its materials; playback of the simulated silk and ponytail |
+| `src/stage.ts`, `src/landscape.ts` | The scene, cameras and overlays; the clearing |
 | `src/film.ts` | Plays the source video beside the figure and follows its clock |
-| `public/data/` | Motion and figure, produced by the pipeline |
+| `public/data/` | Motion, figure and cloth, produced by the pipeline |
 | `pipeline/` | How that data was made. Not needed to run the site |
 | `docs/PLAN.md` | What was investigated, what was decided, and the known limits |
 
@@ -34,6 +35,7 @@ See `pipeline/README.md`.
 ## Credits
 
 Performance: Gao Jiamin 高佳敏. Footage: taiji.de. English titles: Robert C. Martin. Chinese titles:
-K.S. Teow. Pose model: RTMW3D (Apache-2.0). Fonts: Alegreya Sans and Noto Serif SC (OFL).
+K.S. Teow. Pose model: RTMW3D (Apache-2.0). Head and hands: MakeHuman base mesh
+(CC0). Fonts: Alegreya Sans and Noto Serif SC (OFL).
 
 The motion is derived from a real person's performance. Ask for permission before commercial use.

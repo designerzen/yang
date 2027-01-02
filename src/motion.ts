@@ -7,11 +7,11 @@ interface Meta {
 }
 
 /** Hand shapes as curl angles (radians) for each joint from knuckle to tip. Thumb last. */
-const OPEN = { f: [[0.16, 0.24, 0.16], [0.2, 0.28, 0.18], [0.24, 0.3, 0.2], [0.26, 0.3, 0.2]], t: [0.05, 0.15, 0.12], close: 0 };
+const OPEN = { f: [[0.16, 0.24, 0.16], [0.2, 0.28, 0.18], [0.24, 0.3, 0.2], [0.26, 0.3, 0.2]], t: [0.05, 0.15, 0.12], close: 0.12 };
 const FIST = { f: [[1.45, 1.75, 0.9], [1.5, 1.75, 0.9], [1.52, 1.75, 0.9], [1.55, 1.7, 0.9]], t: [0.75, 0.75, 0.7], close: 0.25 };
-const HOOK = { f: [[.879, .714, .349], [.875, .712, .345], [.962, .532, .226], [1.048, .244, .057]], t: [0, .33, .616], close: 1 };
+const HOOK = { f: [[.47, .52, .372], [.638, .833, .655], [.596, .725, .556], [.618, .365, .112]], t: [-.05, -.013, .014], close: 1 };
 const FINGERS = ['ix', 'mi', 'rg', 'pk'];
-const CLOSE = [.251, -.041, -.287, -.438];
+const CLOSE = [.984, .357, -.186, -.794];
 
 export interface Print { side: 'L' | 'R'; t0: number; t1: number; x: number; z: number; yaw: number }
 
@@ -21,6 +21,7 @@ export class Motion {
   readonly root = new Vector3();
   readonly com = new Vector3();
   weightLeft = 0.5;
+  time = 0;
   private d: Int16Array;
   private q: Record<string, Quaternion> = {};
   private fingerLocal: Record<string, Matrix4> = {};
@@ -44,6 +45,7 @@ export class Motion {
 
   sample(t: number) {
     const { fps, frames, bones, lengths: L } = this.meta;
+    this.time = t;
     const x = Math.min(Math.max(t * fps, 0), frames - 1.001), i = Math.floor(x), u = x - i;
     const at = (o: number) => {
       // Catmull-Rom, so slow movement stays smooth between samples
@@ -91,7 +93,7 @@ export class Motion {
       const n = 'th' + k + s;
       // Oppose the thumb across the palm about its base, keeping the base fixed.
       const local = m.copy(this.fingerLocal[n]);
-      if (k === 0 && hook > 0) local.premultiply(r.makeRotationZ(-.945 * hook)).copyPosition(this.fingerLocal[n]);
+      if (k === 0 && hook > 0) local.premultiply(r.makeRotationZ(-1.039 * hook)).copyPosition(this.fingerLocal[n]);
       this.bone[n].multiplyMatrices(parent, local).multiply(r.makeRotationX(-mix(OPEN.t[k], HOOK.t[k], FIST.t[k])));
       parent = this.bone[n];
     }

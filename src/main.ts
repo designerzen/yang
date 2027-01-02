@@ -4,6 +4,8 @@ import '@fontsource/alegreya-sans/latin-500.css';
 import '@fontsource/alegreya-sans/latin-ext-500.css';
 import '@fontsource/alegreya-sans/latin-700.css';
 import './style.css';
+import { SRGBColorSpace, TextureLoader } from 'three';
+import type { ClothMeta } from './cloth';
 import { Figure, restMatrices, type FigureMeta } from './figure';
 import { FilmPlayer } from './film';
 import { Motion } from './motion';
@@ -19,10 +21,13 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLEl
 async function load() {
   // the compass labels are drawn to a canvas, so their font has to be ready first
   await document.fonts.load('500 64px "Noto Serif SC"', '南').catch(() => undefined);
-  const get = async (f: string) => { const r = await fetch(`${import.meta.env.BASE_URL}data/${f}?v=3`); if (!r.ok) throw new Error(`${f}: ${r.status}`); return r; };
-  const [mm, mb, fm, fb] = await Promise.all([get('motion.json').then((r) => r.json()), get('motion.bin').then((r) => r.arrayBuffer()), get('figure.json').then((r) => r.json() as Promise<FigureMeta>), get('figure.bin').then((r) => r.arrayBuffer())]);
+  const url = (f: string) => `${import.meta.env.BASE_URL}data/${f}?v=4`;
+  const get = async (f: string) => { const r = await fetch(url(f)); if (!r.ok) throw new Error(`${f}: ${r.status}`); return r; };
+  const json = <T>(f: string) => get(f).then((r) => r.json() as Promise<T>), bin = (f: string) => get(f).then((r) => r.arrayBuffer());
+  const [mm, mb, fm, fb, cm, cb, face] = await Promise.all([json<Motion['meta']>('motion.json'), bin('motion.bin'), json<FigureMeta>('figure.json'), bin('figure.bin'), json<ClothMeta>('cloth.json'), bin('cloth.bin'), new TextureLoader().loadAsync(url('face.jpg'))]);
+  face.colorSpace = SRGBColorSpace; face.anisotropy = 4;
   const rest = restMatrices(fm);
-  return { motion: new Motion(mm, mb, rest), figure: new Figure(fm, fb) };
+  return { motion: new Motion(mm, mb, rest), figure: new Figure(fm, fb, cm, cb, face, mm.bones) };
 }
 
 function start({ motion, figure }: Awaited<ReturnType<typeof load>>) {

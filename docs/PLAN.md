@@ -55,6 +55,6 @@ elbows and knees bend sideways and arms pass through the trunk. `pipeline/README
 
 ## Rights
 
-The video file is never committed or served. The site links to it. The figure is a neutral
-mannequin, not a likeness. The performance itself is Gao Jiamin's, so credit is shown in the site;
+The video file is never committed or served. The site links to it. The figure has a
+generic face (MakeHuman, CC0), not a likeness. The performance itself is Gao Jiamin's, so credit is shown in the site;
 permission should be sought before any commercial use.
