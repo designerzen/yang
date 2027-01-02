@@ -9,7 +9,6 @@
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23173321'/%3E%3Ccircle cx='16' cy='9' r='4' fill='%23dd86a4'/%3E%3Cpath d='M5 14q11 5 22 0M16 15v6l-7 7M16 21l7 7' stroke='%23dd86a4' stroke-width='3.4' stroke-linecap='round' fill='none'/%3E%3C/svg%3E" />
   </head>
   <body class="loading">
-    <canvas id="stage" tabindex="0" aria-label="3D figure performing the form. Drag to orbit, scroll to zoom."></canvas>
     <div id="loader" role="status" aria-live="polite">
       <div class="loader-card">
         <p class="loader-han" lang="zh-Hans">简化二十四式太极拳</p>
@@ -32,91 +31,98 @@
       </div>
     </div>
 
-    <header>
-      <h1>Yang tai chi, 24 movements</h1>
-      <button id="open-index" type="button" aria-haspopup="dialog">All movements</button>
-      <button id="open-manual" type="button" aria-haspopup="dialog">Manual &amp; principles</button>
-      <button id="open-about" type="button" aria-haspopup="dialog">About</button>
-    </header>
+    <div id="app">
+      <header>
+        <h1>Yang tai chi, 24 movements</h1>
+        <button id="open-index" type="button" aria-haspopup="dialog">All movements</button>
+        <button id="open-manual" type="button" aria-haspopup="dialog">Manual</button>
+        <button id="open-about" type="button" aria-haspopup="dialog">About</button>
+      </header>
 
-    <main id="panel" aria-label="Current movement">
-      <div class="title">
-        <p id="hanzi" lang="zh-Hans"></p>
-        <div>
+      <main id="panel" aria-label="Current movement">
+        <div class="title">
           <p id="count"></p>
           <h2 id="name"></h2>
-          <p id="pinyin" lang="zh-Latn"></p>
+          <p class="native"><span id="hanzi" lang="zh-Hans"></span> <span id="pinyin" lang="zh-Latn"></span></p>
         </div>
-      </div>
-      <p id="summary"></p>
+        <div class="tabs" role="tablist" aria-label="About this movement">
+          <button type="button" role="tab" id="tab-steps" aria-controls="steps">Steps</button>
+          <button type="button" role="tab" id="tab-details" aria-controls="details">Details</button>
+          <button type="button" role="tab" id="tab-diagrams" aria-controls="diagrams">Diagrams</button>
+        </div>
+        <div id="steps" class="page" role="tabpanel" aria-labelledby="tab-steps">
+          <div id="now"></div>
+          <ol id="phases"></ol>
+        </div>
+        <div id="details" class="page" role="tabpanel" aria-labelledby="tab-details" hidden>
+          <p id="summary"></p>
+          <p id="also"></p>
+          <section><h3>What to notice</h3><ul id="notice"></ul></section>
+          <section><h3>Common mistake</h3><p id="mistake"></p></section>
+          <section><h3>Stance</h3><p id="spec-stance"></p></section>
+          <section><h3>Gaze</h3><p id="spec-gaze"></p></section>
+          <section><h3>Energy</h3><p id="spec-energy"></p></section>
+          <section><h3>Use and intent</h3><p id="purpose"></p></section>
+          <p><a id="film-link" target="_blank" rel="noopener">Watch this moment in the film</a></p>
+        </div>
+        <div id="diagrams" class="page" role="tabpanel" aria-labelledby="tab-diagrams" hidden>
+          <button id="diagram-posture" type="button" class="diagram-card" aria-label="Enlarge the posture diagram"></button>
+          <ul id="diagram-notes"></ul>
+          <button id="diagram-footwork" type="button" class="diagram-card" aria-label="Enlarge the footwork diagram"></button>
+          <p id="facing"></p>
+          <p class="hint">Dashed lines are the left limb, solid lines the right. Select a diagram to enlarge it.</p>
+        </div>
+      </main>
 
-      <dl id="specs" class="specs" aria-label="Official form alignment">
-        <div><dt>Stance</dt><dd id="spec-stance"></dd></div>
-        <div><dt>Energy</dt><dd id="spec-energy"></dd></div>
-        <div><dt>Gaze</dt><dd id="spec-gaze"></dd></div>
-      </dl>
-
-      <section id="diagrams-box" aria-label="Manual diagrams">
-        <div class="diag-bar">
-          <h3>Manual diagrams</h3>
-          <div class="diag-tabs" role="group" aria-label="Diagram view">
-            <button id="tab-posture" type="button" aria-pressed="true">Posture</button>
-            <button id="tab-footwork" type="button" aria-pressed="false">Footwork</button>
-            <button id="open-plate" type="button" title="Enlarge both diagrams">Enlarge</button>
+      <section id="view" aria-label="3D view">
+        <canvas id="stage" tabindex="0" aria-label="3D figure performing the form. Drag to orbit, scroll to zoom."></canvas>
+        <div class="tools">
+          <div class="menu">
+            <button type="button" aria-expanded="false" aria-controls="camera-menu">Camera: <b id="camera-name"></b></button>
+            <div class="pop" id="camera-menu" role="group" aria-label="Camera" hidden></div>
+          </div>
+          <div class="menu">
+            <button type="button" aria-expanded="false" aria-controls="show-menu">Show <b id="show-count"></b></button>
+            <div class="pop" id="show-menu" role="group" aria-label="Show" hidden></div>
           </div>
         </div>
-        <button id="diagram-stage" type="button" class="diagram-card" aria-label="Enlarge movement diagrams"></button>
+        <div id="film" hidden><div id="player"></div></div>
+        <div id="readings">
+          <ul id="legend"></ul>
+          <div id="weight" hidden>
+            <span>Left <b id="wl"></b></span>
+            <div class="bar"><i id="wbar"></i></div>
+            <span>Right <b id="wr"></b></span>
+          </div>
+        </div>
+        <p id="caption" aria-live="polite" hidden></p>
       </section>
 
-      <ol id="phases"></ol>
-      <section><h3>Nuances to notice</h3><ul id="notice"></ul></section>
-      <section><h3>Application &amp; intent</h3><p id="purpose"></p></section>
-      <section><h3>Common mistake</h3><p id="mistake"></p></section>
-      <p><a id="film-link" target="_blank" rel="noopener">Watch this moment in the film</a></p>
-    </main>
-
-    <aside aria-label="View and overlays">
-      <div role="group" aria-labelledby="l-view">
-        <h3 id="l-view">View</h3>
-        <div class="chips" id="views"></div>
-      </div>
-      <div role="group" aria-labelledby="l-show">
-        <h3 id="l-show">Show</h3>
-        <div class="chips" id="overlays"></div>
-      </div>
-      <ul id="legend"></ul>
-      <div id="weight" hidden>
-        <span>Left <b id="wl"></b></span>
-        <div class="bar"><i id="wbar"></i></div>
-        <span><b id="wr"></b> Right</span>
-      </div>
-      <div id="film" hidden><div id="player"></div></div>
-    </aside>
-
-    <footer>
-      <div id="coach-bar" hidden aria-label="Voice coach">
-        <p id="caption" aria-live="polite"></p>
-        <div class="coach-opts">
-          <button id="coach-wait" type="button" class="toggle" aria-pressed="true" title="Hold gently at the end of a step until the voice finishes">Wait for voice</button>
-          <button id="coach-detail" type="button" class="toggle" aria-pressed="false" title="Also read movement overview and key nuance">Full coaching</button>
-          <button id="coach-now" type="button" class="toggle" title="Read the current movement and step aloud now">Read step</button>
-          <select id="voice-select" aria-label="Coach voice" hidden></select>
+      <footer>
+        <div id="timeline">
+          <div id="chapters" aria-hidden="true"></div>
+          <input id="seek" type="range" min="0" step="0.01" value="0" aria-label="Position in the form" />
         </div>
-      </div>
-      <div id="timeline">
-        <div id="chapters" aria-hidden="true"></div>
-        <input id="seek" type="range" min="0" step="0.01" value="0" aria-label="Position in the form" />
-      </div>
-      <div class="controls">
-        <button id="prev" type="button" aria-label="Previous movement"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7z" /></svg></button>
-        <button id="play" type="button" aria-label="Play"><svg viewBox="0 0 24 24"><path class="i-play" d="M7 4.5v15l12.5-7.5z" /><path class="i-pause" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg></button>
-        <button id="next" type="button" aria-label="Next movement"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7z" /></svg></button>
-        <span id="time"></span>
-        <div class="speeds" role="group" aria-label="Speed" id="speeds"></div>
-        <button id="readout" type="button" class="toggle" aria-pressed="false" title="Read spoken step-by-step instructions aloud (V)">Read out</button>
-        <button id="loop" type="button" class="toggle" aria-pressed="false">Repeat<span> movement</span></button>
-      </div>
-    </footer>
+        <div class="controls">
+          <button id="prev" class="icon" type="button" aria-label="Previous movement" title="Previous movement"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7z" /></svg></button>
+          <button id="play" class="icon" type="button" aria-label="Play"><svg viewBox="0 0 24 24"><path class="i-play" d="M7 4.5v15l12.5-7.5z" /><path class="i-pause" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg></button>
+          <button id="next" class="icon" type="button" aria-label="Next movement" title="Next movement"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7z" /></svg></button>
+          <span id="time"></span>
+          <div class="speeds" role="group" aria-label="Speed" id="speeds"></div>
+          <button id="loop" type="button" class="toggle" aria-pressed="false" title="Repeat this movement (R)">Repeat</button>
+          <div class="menu up">
+            <button type="button" id="voice-button" aria-expanded="false" aria-controls="voice-menu">Voice <b id="voice-state">off</b></button>
+            <div class="pop" id="voice-menu" role="group" aria-label="Voice" hidden>
+              <label><input type="checkbox" id="readout" /><span>Read the steps aloud</span></label>
+              <label><input type="checkbox" id="coach-wait" checked /><span>Wait for the voice<small>Hold at the end of a step until it finishes</small></span></label>
+              <label><input type="checkbox" id="coach-detail" /><span>Add an introduction<small>Describe each movement before its steps</small></span></label>
+              <label class="pick" id="voice-pick" hidden>Voice<select id="voice-select"></select></label>
+              <button id="coach-now" type="button">Read this step now</button>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
 
     <dialog id="index" aria-labelledby="index-title">
       <form method="dialog"><h2 id="index-title">All 24 movements</h2><button>Close</button></form>
@@ -143,8 +149,8 @@
     <dialog id="about" aria-labelledby="about-title">
       <form method="dialog"><h2 id="about-title">About</h2><button>Close</button></form>
       <p>This is the official Simplified Yang-style 24-Form Taijiquan, standardized in 1956 by the Chinese National Physical Culture &amp; Sports Commission (led by Li Tianji). The 3D motion follows one continuous performance by Gao Jiamin <span class="han-inline" lang="zh-Hans">高佳敏</span> in <a href="https://youtu.be/YdFtOzwMwAY" target="_blank" rel="noopener">this film</a>. The footage is credited to taiji.de, English subtitles to Robert C. Martin, and Chinese subtitles to K.S. Teow.</p>
-      <h3>Teaching notes, diagrams &amp; Read-Out coach</h3>
-      <p>Movement names, stance geometry (~30 cm bow-stance width, 45°–60° rear foot, 70/30 and 90/10 weight ratios), gaze cues (<em>yǎnshén</em>), hand shapes, and internal nuances follow the 1956 <em>Simplified “Taijiquan”</em> manual (Foreign Languages Press), Yang Chengfu’s <em>Ten Essentials</em> (1934), and the Chinese Wushu Association standard, verified against Gao Jiamin’s footage. Posture and overhead footwork diagrams follow the classic Beijing manual convention (dashed line for left, solid for right). <strong>Read out</strong> uses your browser’s speech engine to guide you hands-free—in <em>Wait for voice</em> mode, the figure pauses calmly at the end of a step until the spoken cue finishes.</p>
+      <h3>Teaching notes, diagrams and voice</h3>
+      <p>Movement names, stance geometry (~30 cm bow-stance width, 45°–60° rear foot, 70/30 and 90/10 weight ratios), gaze cues (<em>yǎnshén</em>), hand shapes, and internal nuances follow the 1956 <em>Simplified “Taijiquan”</em> manual (Foreign Languages Press), Yang Chengfu’s <em>Ten Essentials</em> (1934), and the Chinese Wushu Association standard, verified against Gao Jiamin’s footage. Posture and overhead footwork diagrams follow the classic Beijing manual convention (dashed line for left, solid for right). The <strong>Voice</strong> menu uses your browser’s speech engine to guide you hands-free—with <em>Wait for the voice</em> on, the figure pauses calmly at the end of a step until the spoken cue finishes.</p>
       <h3>How the figure moves</h3>
       <p>Her body, hands and feet were tracked in every frame, then fitted to a jointed body. Each joint turns only as far as a person’s can, arms and legs cannot pass through the body, and she stays balanced over her feet. The title cards in the film pause the performance, so they were cut and the 24 parts joined into one. About a third of a second behind each card is hidden, and is filled in. Her silk and ponytail were simulated from those movements, so their folds are a likely drape and not the film’s own. The face is a generic one, from the MakeHuman project, not Gao Jiamin’s.</p>
       <h3>What is less certain</h3>
@@ -155,7 +161,7 @@
         <div><dt>← →</dt><dd>Previous or next step</dd></div>
         <div><dt>Shift ← →</dt><dd>Previous or next movement</dd></div>
         <div><dt>1 2 3</dt><dd>Quarter, half, full speed</dd></div>
-        <div><dt>V</dt><dd>Toggle Read-Out voice coach</dd></div>
+        <div><dt>V</dt><dd>Read the steps aloud, on or off</dd></div>
         <div><dt>R</dt><dd>Repeat this movement</dd></div>
         <div><dt>M</dt><dd>Mirror</dd></div>
       </dl>

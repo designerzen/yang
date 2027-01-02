@@ -271,8 +271,6 @@ export function postureDiagram(motion: Motion, mv: TimedMovement, map: TimeMap):
     ? `<line x1="${f1(p.nose.x)}" y1="${f1(p.nose.y)}" x2="${f1(p.nose.x + (gdx / glen) * Math.min(glen, 46))}" y2="${f1(p.nose.y + (gdy / glen) * Math.min(glen, 46))}" stroke="${RED}" stroke-width="1.2" stroke-dasharray="2 3" marker-end="url(#ag-${uid})" opacity="0.75"/>`
     : '';
 
-  const notesLine = mv.diagramNotes.slice(0, 3).map((n) => `· ${n}`).join('  ');
-  const notesFit = notesLine.length > 64 ? notesLine.slice(0, 62).trimEnd() + '…' : notesLine;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" class="manual-svg" role="img" aria-label="Traditional ink diagram of ${esc(mv.name)} showing posture, hand paths and balance">
   <defs>
@@ -296,10 +294,9 @@ export function postureDiagram(motion: Motion, mv: TimedMovement, map: TimeMap):
   ${pathR}
   <text x="16" y="${H - 31}" font-family="Alegreya Sans, sans-serif" font-size="10.5" fill="${INK_SOFT}">
     <tspan fill="${LEFT_COL}" font-weight="700">╌▸ Left (${wL}%)</tspan>
-    <tspan dx="10" fill="${RIGHT_COL}" font-weight="700">──▸ Right (${wR}%)</tspan>
-    <tspan dx="10" fill="${RED}">┄▸ Gaze</tspan>
+    <tspan dx="10" fill="${RIGHT_COL}" font-weight="700">— Right (${wR}%)</tspan>
+    <tspan dx="10" fill="${RED}">- - Gaze</tspan>
   </text>
-  <text x="16" y="${H - 14}" font-family="Alegreya Sans, sans-serif" font-size="9.8" fill="${INK}">${esc(notesFit)}</text>
 </svg>`;
 }
 
@@ -426,10 +423,9 @@ export function footworkDiagram(motion: Motion, mv: TimedMovement, allPrints: Pr
   ${soles.join('\n  ')}
   <line x1="${f1(fx0)}" y1="${f1(fy0)}" x2="${f1(fx1)}" y2="${f1(fy1)}" stroke="${RED}" stroke-width="1.4" marker-end="url(#ff-${uid})" opacity="0.8"/>
   <text x="16" y="${H - 13}" font-family="Alegreya Sans, sans-serif" font-size="10.5" fill="${INK_SOFT}">
-    <tspan fill="${LEFT_COL}" font-weight="700">╌ Left foot</tspan>
-    <tspan dx="10" fill="${RIGHT_COL}" font-weight="700">── Right foot</tspan>
+    <tspan fill="${LEFT_COL}" font-weight="700">- - Left foot</tspan>
+    <tspan dx="10" fill="${RIGHT_COL}" font-weight="700">— Right foot</tspan>
     <tspan dx="10" fill="${RED}">● Facing</tspan>
-    <tspan dx="10">${esc(mv.facing)}</tspan>
   </text>
 </svg>`;
 }

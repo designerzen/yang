@@ -149,7 +149,7 @@ async function start({ motion, figure }: Awaited<ReturnType<typeof load>>, ui: R
 
   let t = 0, playing = false, speed = 1, repeat = false, phase: TimedPhase | null = null, snap = true;
   let film: FilmPlayer | null = null;
-  let diagTab: 'posture' | 'footwork' = 'posture';
+  const narrow = matchMedia('(max-width: 900px)');
   const diagramCache = new Map<number, { posture: string; footwork: string }>();
   const movement = () => tl[phase?.movement ?? 0];
 
@@ -170,13 +170,9 @@ async function start({ motion, figure }: Awaited<ReturnType<typeof load>>, ui: R
   const narrator = new Narrator({
     onCaption(text, speaking, waiting) {
       const cap = $('caption');
-      cap.classList.toggle('speaking', speaking);
       cap.classList.toggle('waiting', waiting);
-      if (!text) {
-        cap.textContent = narrator.enabled ? 'Press Play or Read step to hear guided instructions.' : '';
-      } else {
-        cap.textContent = waiting ? `${text} (waiting for voice…)` : text;
-      }
+      cap.hidden = !text || !(speaking || waiting);
+      cap.textContent = text;
     },
     onSpeechDone() {
       // Nothing extra required: frame() resumes automatically once narrator.speaking clears
@@ -186,8 +182,8 @@ async function start({ motion, figure }: Awaited<ReturnType<typeof load>>, ui: R
   const voiceSelect = $<HTMLSelectElement>('voice-select');
   const populateVoices = () => {
     const voices = narrator.availableVoices();
-    if (voices.length <= 1) { voiceSelect.hidden = true; return; }
-    voiceSelect.hidden = false;
+    $('voice-pick').hidden = voices.length <= 1;
+    if (voices.length <= 1) return;
     const current = narrator.currentVoiceName();
     voiceSelect.replaceChildren(...voices.map((v) => {
       const opt = el('option', { value: v.name }, v.name.replace(/^Microsoft\s+|Online\s*\(Natural\)\s*/gi, '').trim());
@@ -200,11 +196,24 @@ async function start({ motion, figure }: Awaited<ReturnType<typeof load>>, ui: R
   voiceSelect.onchange = () => narrator.setVoiceByName(voiceSelect.value);
 
   // ---- diagrams & panel
-  function renderDiagramCard(i: number) {
-    const d = getDiagrams(i);
-    $('diagram-stage').innerHTML = diagTab === 'posture' ? d.posture : d.footwork;
-    $('tab-posture').setAttribute('aria-pressed', String(diagTab === 'posture'));
-    $('tab-footwork').setAttribute('aria-pressed', String(diagTab === 'footwork'));
+  const pages = ['steps', 'details', 'diagrams'] as const;
+  let page: (typeof pages)[number] = 'steps';
+  function renderDiagrams() {
+    const m = movement(), d = getDiagrams(m.n - 1);
+    $('diagram-notes').replaceChildren(...m.diagramNotes.map((n) => el('li', {}, n))); $('facing').textContent = m.facing;
+    $('diagram-posture').innerHTML = d.posture; $('diagram-footwork').innerHTML = d.footwork;
+  }
+  function showPage(p: typeof page) {
+    page = p;
+    for (const k of pages) { $(k).hidden = k !== p; const tab = $('tab-' + k); tab.setAttribute('aria-selected', String(k === p)); tab.tabIndex = k === p ? 0 : -1; }
+    if (p === 'diagrams') renderDiagrams();
+  }
+  for (const k of pages) {
+    $('tab-' + k).onclick = () => showPage(k);
+    $('tab-' + k).onkeydown = (e) => {
+      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return;
+      e.preventDefault(); e.stopPropagation(); const to = pages[(pages.indexOf(k) + d + 3) % 3]; showPage(to); $('tab-' + to).focus();
+    };
   }
 
   function showMovement(i: number) {
@@ -212,23 +221,26 @@ async function start({ motion, figure }: Awaited<ReturnType<typeof load>>, ui: R
     $('hanzi').textContent = m.hanzi; $('count').textContent = `${m.n} of 24`; $('name').textContent = m.name;
     $('pinyin').textContent = m.pinyin; $('summary').textContent = m.summary; $('purpose').textContent = m.purpose; $('mistake').textContent = m.mistake;
     $('spec-stance').textContent = m.stance; $('spec-energy').textContent = m.energy; $('spec-gaze').textContent = m.gaze;
-    if (m.also) $('pinyin').append(el('br'), el('small', { lang: 'en' }, `also ${m.also}`));
-    renderDiagramCard(i);
+    $('also').textContent = m.also ? `Also called ${m.also}` : '';
     $('notice').replaceChildren(...m.notice.map((n) => el('li', {}, n)));
-    $('phases').replaceChildren(...m.phases.map((p) => el('li', {}, el('button', { type: 'button', onclick: () => seek(p.t0) },
-      el('span', { className: 'n' }, p.name, el('span', { className: 'b' }, p.breath === 'in' ? 'breathe in' : 'breathe out')), el('span', { className: 'd' }, p.text)))));
-    $('panel').scrollTop = 0;
+    const breath = (p: TimedPhase) => el('span', { className: 'breath' }, p.breath === 'in' ? 'breathe in' : 'breathe out');
+    // every instruction sits in the same cell, so the block is as tall as the longest and nothing below it moves
+    $('now').replaceChildren(...m.phases.map((p) => el('div', {}, el('h3', {}, p.name), breath(p), el('p', {}, p.text))));
+    $('phases').replaceChildren(...m.phases.map((p) => el('li', {}, el('button', { type: 'button', onclick: () => seek(p.t0) }, p.name, breath(p)))));
+    for (const k of pages) $(k).scrollTop = 0;
     document.querySelectorAll('#index-list button').forEach((b, k) => b.toggleAttribute('aria-current', k === i));
     [...$('chapters').children].forEach((c, k) => c.classList.toggle('on', k === i));
     history.replaceState(null, '', `#${m.n}`);
   }
   function showPhase(p: TimedPhase, announce = false) {
     if (!phase || phase.movement !== p.movement) showMovement(p.movement);
+    const moved = phase?.movement !== p.movement;
     phase = p;
+    if (moved && page === 'diagrams') renderDiagrams();
+    [...$('now').children].forEach((c, k) => c.classList.toggle('on', k === p.index));
     document.querySelectorAll('#phases button').forEach((b, k) => { if (k === p.index) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
     $<HTMLAnchorElement>('film-link').href = `https://youtu.be/YdFtOzwMwAY?t=${Math.floor(toSource(map, p.t0))}`;
-    const b = $('phases').children[p.index] as HTMLElement | undefined, panel = $('panel');
-    if (b && playing && (b.offsetTop < panel.scrollTop || b.offsetTop + b.offsetHeight > panel.scrollTop + panel.clientHeight)) panel.scrollTo({ top: b.offsetTop - 60, behavior: calm.matches ? 'auto' : 'smooth' });
+    if (playing && !narrow.matches) $('phases').children[p.index]?.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' });
     if (announce && playing && narrator.enabled) narrator.onEnterPhase(tl[p.movement], p);
   }
 
@@ -268,11 +280,34 @@ async function start({ motion, figure }: Awaited<ReturnType<typeof load>>, ui: R
     $(host).append(...bs); return bs;
   };
   const press = (bs: HTMLButtonElement[], v: string) => bs.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
-  const views = toggles<View>('views', [['guided', 'Guided'], ['film', 'As filmed'], ['behind', 'Follow behind'], ['face', 'Front'], ['side', 'Side'], ['above', 'Above'], ['hands', 'Hands'], ['feet', 'Feet']], (v) => setView(v));
-  const setView = (v: View) => { stage.setView(v); press(views, v); };
-  stage.onUserOrbit = () => press(views, 'free');
-  const shows = toggles<Overlay | 'mirror' | 'film'>('overlays', [['weight', 'Weight'], ['prints', 'Footprints'], ['paths', 'Hand paths'], ['turn', 'Waist and hips'], ['mirror', 'Mirror'], ['film', 'Film']], (v, b) => {
-    const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', String(on));
+  /** A button that opens a panel of choices. It closes on Escape, or on a press anywhere else. */
+  const menus = [...document.querySelectorAll<HTMLElement>('.menu')].map((host) => {
+    const button = host.querySelector('button')!, pop = host.querySelector<HTMLElement>('.pop')!;
+    const open = (on: boolean) => { pop.hidden = !on; button.setAttribute('aria-expanded', String(on)); };
+    button.onclick = () => { const on = !!pop.hidden; menus.forEach((m) => m.open(false)); open(on); };
+    host.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pop.hidden) { open(false); button.focus(); } });
+    return { host, open };
+  });
+  document.addEventListener('pointerdown', (e) => menus.forEach((m) => { if (!m.host.contains(e.target as Node)) m.open(false); }));
+  const choices = <T extends string>(host: string, type: 'radio' | 'checkbox', items: [T, string, string][], on: (v: T, checked: boolean) => void) =>
+    Object.fromEntries(items.map(([v, label, about]) => {
+      const input = document.createElement('input'); input.type = type; input.name = host; input.value = v; input.onchange = () => on(v, input.checked);
+      $(host).append(el('label', {}, input, el('span', {}, label, el('small', {}, about))));
+      return [v, input];
+    })) as Record<T, HTMLInputElement>;
+
+  const cameras: [Exclude<View, 'free'>, string, string][] = [
+    ['film', 'As filmed', 'The same angle as the original film'], ['guided', 'Guided', 'Moves to the best angle for each step'], ['behind', 'From behind', 'Follow along with her'], ['face', 'Front', 'Always facing her'],
+    ['side', 'Side', 'Depth and balance'], ['above', 'Above', 'Floor pattern and turns'], ['hands', 'Hands', 'Close up'], ['feet', 'Feet', 'Close up'],
+  ];
+  const views = choices('camera-menu', 'radio', cameras, (v) => { setView(v); if (narrow.matches) menus[0].open(false); });
+  const setView = (v: Exclude<View, 'free'>) => { stage.setView(v); views[v].checked = true; $('camera-name').textContent = cameras.find((c) => c[0] === v)![1]; };
+  stage.onUserOrbit = () => { for (const i of Object.values(views)) i.checked = false; $('camera-name').textContent = 'Your own angle'; };
+
+  const shows = choices<Overlay | 'mirror' | 'film'>('show-menu', 'checkbox', [
+    ['film', 'Original film', 'Play it beside her, in time'], ['weight', 'Weight', 'How much is on each foot'], ['prints', 'Footprints', 'Where each step lands'],
+    ['paths', 'Hand paths', 'The line each hand draws'], ['turn', 'Waist and hips', 'Which way each one faces'], ['mirror', 'Mirror image', 'Copy her as if in a mirror'],
+  ], (v, on) => {
     if (v === 'mirror') stage.setMirror(on);
     else if (v === 'film') {
       $('film').hidden = !on;
@@ -282,7 +317,8 @@ async function start({ motion, figure }: Awaited<ReturnType<typeof load>>, ui: R
     legend();
   });
   const legend = () => {
-    const on = (v: string) => shows.find((b) => b.dataset.v === v)!.getAttribute('aria-pressed') === 'true';
+    const on = (v: keyof typeof shows) => shows[v].checked, count = Object.values(shows).filter((i) => i.checked).length;
+    $('show-count').textContent = count ? String(count) : '';
     const rows: [string, string][] = [];
     if (on('weight') || on('prints') || on('paths')) rows.push(['--straw', 'Left'], ['--jade', 'Right']);
     if (on('turn')) rows.push(['--silk', 'Waist faces'], ['--mist', 'Hips face']);
@@ -295,11 +331,11 @@ async function start({ motion, figure }: Awaited<ReturnType<typeof load>>, ui: R
   const loop = $('loop'); loop.onclick = () => { repeat = !repeat; loop.setAttribute('aria-pressed', String(repeat)); };
 
   // Read-Out controls
-  const readoutBtn = $('readout'), coachBar = $('coach-bar');
+  const readout = $<HTMLInputElement>('readout'), wait = $<HTMLInputElement>('coach-wait'), detail = $<HTMLInputElement>('coach-detail');
   const setReadout = (on: boolean) => {
     narrator.setEnabled(on);
-    readoutBtn.setAttribute('aria-pressed', String(on));
-    coachBar.hidden = !on;
+    readout.checked = on; $('voice-state').textContent = on ? 'on' : 'off'; $('voice-button').classList.toggle('on', on);
+    if (!on) $('caption').hidden = true;
     if (on) {
       populateVoices();
       if (phase) {
@@ -308,21 +344,12 @@ async function start({ motion, figure }: Awaited<ReturnType<typeof load>>, ui: R
       }
     }
   };
-  readoutBtn.onclick = () => setReadout(!narrator.enabled);
-  $('coach-wait').onclick = () => {
-    narrator.waitForVoice = !narrator.waitForVoice;
-    $('coach-wait').setAttribute('aria-pressed', String(narrator.waitForVoice));
-    if (!narrator.waitForVoice) narrator.setWaiting(false);
-  };
-  $('coach-detail').onclick = () => {
-    narrator.detail = narrator.detail === 'steps' ? 'full' : 'steps';
-    $('coach-detail').setAttribute('aria-pressed', String(narrator.detail === 'full'));
-  };
+  readout.onchange = () => setReadout(readout.checked);
+  wait.checked = narrator.waitForVoice;
+  wait.onchange = () => { narrator.waitForVoice = wait.checked; if (!wait.checked) narrator.setWaiting(false); };
+  detail.onchange = () => { narrator.detail = detail.checked ? 'full' : 'steps'; };
   $('coach-now').onclick = () => { if (phase) narrator.speakNow(movement(), phase); };
 
-  // Diagram tabs & lightbox
-  $('tab-posture').onclick = () => { diagTab = 'posture'; renderDiagramCard(movement().n - 1); };
-  $('tab-footwork').onclick = () => { diagTab = 'footwork'; renderDiagramCard(movement().n - 1); };
   const plateModal = $<HTMLDialogElement>('plate-modal');
   const openPlate = () => {
     const m = movement(), d = getDiagrams(m.n - 1);
@@ -331,8 +358,7 @@ async function start({ motion, figure }: Awaited<ReturnType<typeof load>>, ui: R
     $('plate-grid').innerHTML = `<figure>${d.posture}</figure><figure>${d.footwork}</figure>`;
     plateModal.showModal();
   };
-  $('open-plate').onclick = openPlate;
-  $('diagram-stage').onclick = openPlate;
+  $('diagram-posture').onclick = $('diagram-footwork').onclick = openPlate;
 
   // Manual & Principles reference dialog (built lazily on first open)
   const manualDialog = $<HTMLDialogElement>('manual');
@@ -369,25 +395,24 @@ async function start({ motion, figure }: Awaited<ReturnType<typeof load>>, ui: R
   addEventListener('keydown', (e) => {
     if (list.open || about.open || manualDialog.open || plateModal.open || e.ctrlKey || e.metaKey || e.altKey) return;
     const tag = (e.target as HTMLElement).tagName;
-    if (tag === 'SELECT' || tag === 'INPUT') return;
+    if (tag === 'SELECT' || (tag === 'INPUT' && e.target !== bar)) return;
     if (e.key === ' ' && tag !== 'BUTTON' && tag !== 'A') { e.preventDefault(); setPlaying(!playing); }
     else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const d = e.key === 'ArrowRight' ? 1 : -1; if (e.shiftKey) jump(d); else step(d); }
     else if (e.key === '1' || e.key === '2' || e.key === '3') setSpeed((['0.25', '0.5', '1'] as const)[Number(e.key) - 1]);
     else if (e.key.toLowerCase() === 'r') loop.click();
-    else if (e.key.toLowerCase() === 'm') shows[4].click();
-    else if (e.key.toLowerCase() === 'v') readoutBtn.click();
+    else if (e.key.toLowerCase() === 'm') shows.mirror.click();
+    else if (e.key.toLowerCase() === 'v') setReadout(!narrator.enabled);
   });
 
   // ---- layout and loop
-  const narrow = matchMedia('(max-width: 900px)');
-  const layout = () => { stage.setShift(narrow.matches ? 0 : (Math.min(430, innerWidth * .36) - 214) / (2 * innerWidth), narrow.matches ? -0.03 : -0.045); snap = true; };
+  const layout = () => { stage.setHeadroom(narrow.matches ? 48 : 0); snap = true; };
   new ResizeObserver(layout).observe(canvas); narrow.addEventListener('change', layout);
 
   const fromHash = () => { const n = Number(location.hash.slice(1)); if (n >= 1 && n <= 24 && tl[n - 1] !== movement()) seek(tl[n - 1].t0); };
   const asked = Number(location.hash.slice(1));
   seek(asked >= 1 && asked <= 24 ? tl[asked - 1].t0 : 0);
   addEventListener('hashchange', fromHash);
-  setSpeed('1'); setView('film'); layout();
+  setSpeed('1'); setView('film'); legend(); showPage('steps'); layout();
 
   ui.setProgress(95, 'Compiling shaders & rendering first pose…', 'Almost ready');
   await nextPaint();

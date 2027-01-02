@@ -23,6 +23,7 @@ export class Stage {
   readonly camera = new PerspectiveCamera(32, 1, 0.1, 60);
   readonly controls: OrbitControls;
   private scene = new Scene();
+  private labels: Mesh[] = [];
   private world = new Group();
   private sun = new DirectionalLight('#fff0d2', 2.9);
   private prints: { mesh: Mesh; print: Print }[] = [];
@@ -34,7 +35,7 @@ export class Stage {
   private focus = new Vector3(0, 0.9, 0);
   private goal = { az: 0, el: 0.14, dist: 5.2, y: 0.88 };
   private cur = { az: 0, el: 0.14, dist: 5.2, y: 0.88 };
-  private shift = { x: 0, y: 0 };
+  private headroom = 0;
   view: View = 'guided';
   mirrored = false;
   calm = false;
@@ -102,7 +103,7 @@ export class Stage {
       y.font = '500 64px "Noto Serif SC", "Alegreya Sans", serif'; y.fillStyle = MIST; y.textAlign = 'center'; y.textBaseline = 'middle'; y.fillText(label, 128, 64);
       const t = new CanvasTexture(k); t.colorSpace = SRGBColorSpace;
       const m = new Mesh(new PlaneGeometry(0.72, 0.36), new MeshBasicMaterial({ map: t, transparent: true, opacity: 0.6, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(px, 0.006, pz);
-      m.userData.label = true; g.add(m);
+      this.labels.push(m); g.add(m);
     }
     return g;
   }
@@ -130,8 +131,8 @@ export class Stage {
     if (v !== 'free' && v !== 'guided' && this.camera.position.distanceToSquared(this.controls.target) > 0) { const off = this.camera.position.clone().sub(this.controls.target); this.cur.dist = off.length(); this.cur.az = Math.atan2(off.x, off.z); this.cur.el = Math.asin(Math.min(1, off.y / this.cur.dist)); this.cur.y = this.controls.target.y; }
   }
 
-  /** Shift the picture so the figure sits clear of the text panel. Fractions of the viewport. */
-  setShift(x: number, y: number) { this.shift = { x, y }; this.resize(); }
+  /** Pixels at the top to keep clear for the buttons. The figure is drawn lower and a little smaller. */
+  setHeadroom(px: number) { this.headroom = px; this.resize(); }
 
   resize() {
     const c = this.renderer.domElement, w = c.clientWidth, h = c.clientHeight;
@@ -139,7 +140,7 @@ export class Stage {
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
-    this.camera.setViewOffset(w, h, -this.shift.x * w, -this.shift.y * h, w, h);
+    this.camera.setViewOffset(w, h, 0, .02 * h - this.headroom / 2, w, h);
     for (const t of Object.values(this.trails)) for (const l of [t.past, t.next]) l.material.resolution.set(w, h);
   }
 
@@ -204,14 +205,15 @@ export class Stage {
       const off = this.camera.position.clone().sub(this.controls.target); this.cur = { dist: off.length(), az: Math.atan2(off.x, off.z), el: Math.asin(Math.min(1, off.y / off.length())), y: this.controls.target.y };
     } else {
       const c = this.cur;
-      const width = this.renderer.domElement.clientWidth;
-      const usable = width > 900 ? width - Math.min(430, width * .36) - 214 : width;
-      const fit = Math.max(width <= 900 ? 1.10 : 1, .81 * this.renderer.domElement.clientHeight / usable);
+      const { clientWidth: w, clientHeight: h } = this.renderer.domElement;
+      const fit = Math.max(h / (h - this.headroom), (.81 * h) / w) * (w < h * 1.15 ? 1.05 : 1);
       c.az += wrap(g.az - c.az) * slow; c.el += (g.el - c.el) * slow; c.dist += (g.dist * fit - c.dist) * slow; c.y += (g.y - c.y) * slow;
       this.controls.target.set(this.focus.x, c.y, this.focus.z);
       this.camera.position.set(this.focus.x + Math.sin(c.az) * Math.cos(c.el) * c.dist, c.y + Math.sin(c.el) * c.dist, this.focus.z + Math.cos(c.az) * Math.cos(c.el) * c.dist);
       this.camera.lookAt(this.controls.target);
     }
+    // seen from a low angle the compass marks are only smears on the grass
+    for (const l of this.labels) l.visible = this.camera.position.y - this.controls.target.y > 0.5 * this.camera.position.distanceTo(this.controls.target);
     this.sun.target.position.set(this.focus.x, 0.7, this.focus.z); this.sun.position.set(this.focus.x + 2.6, 6.2, this.focus.z + 3.4);
     this.renderer.render(this.scene, this.camera);
   }
